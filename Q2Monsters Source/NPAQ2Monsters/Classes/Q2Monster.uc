@@ -5,8 +5,12 @@
 // player's own Quake II install by Tools/q2monsters_assets.py.
 //
 // Quake II units are scaled by Q2Scale (1.6, the map converter's default).
-// Muzzle offsets are given in Quake II units relative to the Quake II origin
-// (4 units below the centre of the collision cylinder).
+// Muzzle offsets are given in Quake II units relative to the Quake II origin,
+// which is Q2Center units below the centre of the collision cylinder (the
+// centre of the monster's Quake II bounding box).
+//
+// Quake II chains attack animations (start, loop, end). Subclasses do the same
+// by overriding ChainAttack(), which runs when an attack animation ends.
 //==============================================================================
 class Q2Monster extends Monster
 	abstract;
@@ -18,6 +22,7 @@ var float PainDebounce;          // minimum seconds between pain animations
 var float NextPainTime;
 var vector MuzzleOffset;         // Quake II flash offset (forward, right, up)
 var sound IdleSound, SearchSound;
+var float Q2Center;              // Quake II z of the bounding box centre
 
 // --- helpers -----------------------------------------------------------------
 
@@ -27,7 +32,7 @@ function vector Q2Offset(vector Off)
 	local vector X, Y, Z;
 
 	GetAxes(Rotation, X, Y, Z);
-	return Location + Q2Scale * (Off.X * X + Off.Y * Y + (Off.Z - 4.0) * Z);
+	return Location + Q2Scale * (Off.X * X + Off.Y * Y + (Off.Z - Q2Center) * Z);
 }
 
 function vector GetFireStart(vector X, vector Y, vector Z)
@@ -63,11 +68,16 @@ function rotator AimFrom(vector Start)
 // +/-HSpread and +/-VSpread Quake II units at a distance of 8192.
 function FireBullets(vector Start, int Damage, int Count, float HSpread, float VSpread, float Kick, class<DamageType> DamType)
 {
+	FireBulletsDir(Start, AimFrom(Start), Damage, Count, HSpread, VSpread, Kick, DamType);
+}
+
+function FireBulletsDir(vector Start, rotator Aim, int Damage, int Count, float HSpread, float VSpread, float Kick, class<DamageType> DamType)
+{
 	local vector X, Y, Z, Dir, End, HitLocation, HitNormal;
 	local Actor Other;
 	local int i;
 
-	GetAxes(AimFrom(Start), X, Y, Z);
+	GetAxes(Aim, X, Y, Z);
 
 	for ( i = 0; i < Count; i++ )
 	{
@@ -94,6 +104,14 @@ function SpawnProjectileFrom(vector Start)
 	Spawn(MyAmmo.ProjectileClass,,, Start, AimFrom(Start));
 }
 
+// For monsters with more than one projectile weapon.
+function SpawnProjectileClass(class<Projectile> ProjClass, vector Start)
+{
+	if ( Controller == None || ProjClass == None )
+		return;
+	Spawn(ProjClass,,, Start, AimFrom(Start));
+}
+
 // fire_hit: melee hit for Damage if the target is still in reach.
 function bool Q2MeleeHit(int Damage, float Kick)
 {
@@ -114,6 +132,48 @@ function StartAttack(name Anim)
 function bool InMeleeRange(Actor A)
 {
 	return VSize(A.Location - Location) < MeleeRange + CollisionRadius + A.CollisionRadius;
+}
+
+// --- attack chains -----------------------------------------------------------
+
+// Called when an attack animation ends; return true after starting the next
+// animation of the attack with ChainAnim(), false to finish the attack.
+function bool ChainAttack(name Finished)
+{
+	return false;
+}
+
+function ChainAnim(name Anim)
+{
+	bWaitForAnim = false;
+	SetAnimAction(Anim);
+}
+
+// The target is still worth shooting at.
+function bool TargetStillValid()
+{
+	local Pawn P;
+
+	if ( Controller == None || Controller.Target == None )
+		return false;
+	P = Pawn(Controller.Target);
+	if ( P != None && P.Health <= 0 )
+		return false;
+	return Controller.LineOfSightTo(Controller.Target);
+}
+
+simulated function AnimEnd(int Channel)
+{
+	local name Seq;
+	local float Frame, Rate;
+
+	if ( Channel == 0 && bShotAnim && Role == ROLE_Authority && Health > 0 && Controller != None )
+	{
+		GetAnimParams(0, Seq, Frame, Rate);
+		if ( ChainAttack(Seq) )
+			return;
+	}
+	Super.AnimEnd(Channel);
 }
 
 // --- pain and death ----------------------------------------------------------
@@ -144,6 +204,7 @@ function PlayVictory()
 defaultproperties
 {
 	PainDebounce=3.000000
+	Q2Center=4.000000
 	bCanDodge=False
 	bCanStrafe=False
 	DodgeSkillAdjust=0.000000

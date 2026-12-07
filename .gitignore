@@ -13,6 +13,6 @@ _backup_before_preview/
 
 # Quake II assets extracted from the user's own game by Tools/q2monsters_assets.py
 # (id Software's files: never commit them)
-Q2Monsters Source/NPAQ2Monsters/Models/
-Q2Monsters Source/NPAQ2Monsters/Textures/
-Q2Monsters Source/NPAQ2Monsters/Sounds/
+Q2Monsters Source/NPAQ2Models/Models/
+Q2Monsters Source/NPAQ2Textures/Textures/
+Q2Monsters Source/NPAQ2Sounds/Sounds/

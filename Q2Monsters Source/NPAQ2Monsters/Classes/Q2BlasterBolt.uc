@@ -7,7 +7,7 @@ simulated function Explode(vector HitLocation, vector HitNormal)
 {
 	if ( EffectIsRelevant(Location, false) )
 		Spawn(class'LinkProjSparksYellow',,, HitLocation, rotator(HitNormal));
-	PlaySound(Sound'NPAQ2Monsters.Q2.Q2LaserHit');
+	PlaySound(Sound'NPAQ2Sounds.Q2.Q2LaserHit');
 	Destroy();
 }
 
@@ -19,12 +19,12 @@ defaultproperties
 	MomentumTransfer=5000.000000
 	MyDamageType=Class'NPAQ2Monsters.Q2DamTypeBlaster'
 	DrawType=DT_Mesh
-	Mesh=VertMesh'NPAQ2Monsters.Q2LaserMesh'
-	Skins(0)=Texture'NPAQ2Monsters.Skins.Q2Laser'
+	Mesh=VertMesh'NPAQ2Models.Q2LaserMesh'
+	Skins(0)=Texture'NPAQ2Textures.Skins.Q2Laser'
 	Style=STY_Normal
 	bUnlit=True
 	DrawScale3D=(X=1.000000,Y=1.000000,Z=1.000000)
 	PrePivot=(X=0.000000)
-	AmbientSound=Sound'NPAQ2Monsters.Q2.Q2LaserFly'
+	AmbientSound=Sound'NPAQ2Sounds.Q2.Q2LaserFly'
 	LifeSpan=10.000000
 }

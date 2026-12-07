@@ -40,8 +40,8 @@ function ClubHit()
 
 defaultproperties
 {
-	FireSound=Sound'NPAQ2Monsters.Q2.Q2BerserkerPunch'
-	HitWallSound=Sound'NPAQ2Monsters.Q2.Q2BerserkerHit'
+	FireSound=Sound'NPAQ2Sounds.Q2.Q2BerserkerPunch'
+	HitWallSound=Sound'NPAQ2Sounds.Q2.Q2BerserkerHit'
 	bMeleeFighter=True
 	MeleeRange=75.000000
 	ScoringValue=7
@@ -50,19 +50,19 @@ defaultproperties
 	WaterSpeed=200.000000
 	AirSpeed=307.000000
 	Mass=250.000000
-	HitSound(0)=Sound'NPAQ2Monsters.Q2.Q2BerserkerPain'
-	HitSound(1)=Sound'NPAQ2Monsters.Q2.Q2BerserkerPain'
-	HitSound(2)=Sound'NPAQ2Monsters.Q2.Q2BerserkerPain'
-	HitSound(3)=Sound'NPAQ2Monsters.Q2.Q2BerserkerPain'
-	DeathSound(0)=Sound'NPAQ2Monsters.Q2.Q2BerserkerDeath'
-	DeathSound(1)=Sound'NPAQ2Monsters.Q2.Q2BerserkerDeath'
-	DeathSound(2)=Sound'NPAQ2Monsters.Q2.Q2BerserkerDeath'
-	DeathSound(3)=Sound'NPAQ2Monsters.Q2.Q2BerserkerDeath'
-	ChallengeSound(0)=Sound'NPAQ2Monsters.Q2.Q2BerserkerSight'
-	ChallengeSound(1)=Sound'NPAQ2Monsters.Q2.Q2BerserkerSight'
-	ChallengeSound(2)=Sound'NPAQ2Monsters.Q2.Q2BerserkerSearch'
-	ChallengeSound(3)=Sound'NPAQ2Monsters.Q2.Q2BerserkerIdle'
-	Mesh=VertMesh'NPAQ2Monsters.Q2BerserkerMesh'
-	Skins(0)=Texture'NPAQ2Monsters.Skins.Q2Berserker'
-	PainSkin=Texture'NPAQ2Monsters.Skins.Q2BerserkerPain'
+	HitSound(0)=Sound'NPAQ2Sounds.Q2.Q2BerserkerPain'
+	HitSound(1)=Sound'NPAQ2Sounds.Q2.Q2BerserkerPain'
+	HitSound(2)=Sound'NPAQ2Sounds.Q2.Q2BerserkerPain'
+	HitSound(3)=Sound'NPAQ2Sounds.Q2.Q2BerserkerPain'
+	DeathSound(0)=Sound'NPAQ2Sounds.Q2.Q2BerserkerDeath'
+	DeathSound(1)=Sound'NPAQ2Sounds.Q2.Q2BerserkerDeath'
+	DeathSound(2)=Sound'NPAQ2Sounds.Q2.Q2BerserkerDeath'
+	DeathSound(3)=Sound'NPAQ2Sounds.Q2.Q2BerserkerDeath'
+	ChallengeSound(0)=Sound'NPAQ2Sounds.Q2.Q2BerserkerSight'
+	ChallengeSound(1)=Sound'NPAQ2Sounds.Q2.Q2BerserkerSight'
+	ChallengeSound(2)=Sound'NPAQ2Sounds.Q2.Q2BerserkerSearch'
+	ChallengeSound(3)=Sound'NPAQ2Sounds.Q2.Q2BerserkerIdle'
+	Mesh=VertMesh'NPAQ2Models.Q2BerserkerMesh'
+	Skins(0)=Texture'NPAQ2Textures.Skins.Q2Berserker'
+	PainSkin=Texture'NPAQ2Textures.Skins.Q2BerserkerPain'
 }

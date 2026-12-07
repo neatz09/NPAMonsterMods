@@ -15,7 +15,7 @@ simulated function PostBeginPlay()
 simulated function Explode(vector HitLocation, vector HitNormal)
 {
 	BlowUp(HitLocation);
-	PlaySound(Sound'NPAQ2Monsters.Q2.Q2GrenadeExplode',, 2.5 * TransientSoundVolume);
+	PlaySound(Sound'NPAQ2Sounds.Q2.Q2GrenadeExplode',, 2.5 * TransientSoundVolume);
 	if ( EffectIsRelevant(Location, false) )
 	{
 		Spawn(class'NewExplosionB',,, HitLocation, rotator(vect(0,0,1)));
@@ -33,9 +33,9 @@ defaultproperties
 	DamageRadius=144.000000
 	MomentumTransfer=50000.000000
 	MyDamageType=Class'NPAQ2Monsters.Q2DamTypeGrenade'
-	ImpactSound=Sound'NPAQ2Monsters.Q2.Q2GrenadeBounce1'
+	ImpactSound=Sound'NPAQ2Sounds.Q2.Q2GrenadeBounce1'
 	DrawType=DT_Mesh
-	Mesh=VertMesh'NPAQ2Monsters.Q2GrenadeMesh'
-	Skins(0)=Texture'NPAQ2Monsters.Skins.Q2Grenade'
+	Mesh=VertMesh'NPAQ2Models.Q2GrenadeMesh'
+	Skins(0)=Texture'NPAQ2Textures.Skins.Q2Grenade'
 	DrawScale=1.000000
 }

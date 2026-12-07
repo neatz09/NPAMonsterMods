@@ -1,17 +1,28 @@
-"""Build the NPAQ2Monsters asset folders from a Quake II install.
+"""Build the Quake II asset packages from a Quake II install.
 
-Reads models, skins and sounds out of baseq2/pak0.pak and writes, under
-the package folder:
-  Models/<Mesh>_a.3d, Models/<Mesh>_d.3d   Unreal vertex mesh (from MD2)
-  Textures/<Name>.bmp                        8-bit skin, resized to a power of two
-  Sounds/<Name>.wav                          sounds, unchanged
-  Classes/Q2Assets.uc                        the #exec lines that import them
+Reads models, skins and sounds out of baseq2/pak0.pak and writes three
+asset-only packages under the output folder, so the monster code package
+(NPAQ2Monsters) holds code only and other mods can reuse the assets:
+
+  NPAQ2Textures/  Textures/<Name>.bmp      8-bit skin, resized to a power of two
+                  Classes/Q2Textures.uc    their #exec imports
+                  -> shipped as Textures\\NPAQ2Textures.utx
+  NPAQ2Models/    Models/<Mesh>_a.3d, _d.3d  Unreal vertex mesh (from MD2)
+                  Classes/Q2Models.uc      their #exec imports
+                  -> shipped as Animations\\NPAQ2Models.ukx
+  NPAQ2Sounds/    Sounds/<Name>.wav        sounds, unchanged
+                  Classes/Q2Sounds.uc      their #exec imports
+                  -> shipped as Sounds\\NPAQ2Sounds.uax
+
+UCC builds each one as a .u; move (do not copy) it to its folder and
+extension afterwards: a .u left in System shadows the asset file of the
+same name.
 
 The Quake II files belong to id Software, so the Models, Textures and Sounds
 folders are git-ignored: run this against your own copy of the game.
 
 Usage:
-  python q2monsters_assets.py "<Quake 2 folder>" "<package folder>"
+  python q2monsters_assets.py "<Quake 2 folder>" "<output folder>"
 """
 import os
 import struct
@@ -21,13 +32,28 @@ import sys
 # What to import
 # ---------------------------------------------------------------------------
 
+# Package names, referenced by the NPAQ2Monsters classes.
+TEXTURE_PACKAGE = 'NPAQ2Textures'
+MODEL_PACKAGE = 'NPAQ2Models'
+SOUND_PACKAGE = 'NPAQ2Sounds'
+
 # Unreal units per Quake II unit (same default as the map converter).
 WORLD_SCALE = 1.6
 
 # Quake II monsters stand on z=-24 with their box centred on z=+4
 # (mins -24, maxs 32); Unreal pawns are centred on their collision cylinder,
-# so the mesh is shifted down by 4 units.
+# so the mesh is shifted down by 4 units. Monsters with a different box are
+# shifted by minus the centre of their box (Q2Center in their class).
 MONSTER_Z_SHIFT = -4.0
+
+
+def hits(name):
+    # HitF/HitB/HitL/HitR from (first, last) pairs
+    return [('Hit' + d, a, b, 10, '') for d, (a, b) in zip('FBLR', name)]
+
+
+def deaths(name):
+    return [('Death' + d, a, b, 10, '') for d, (a, b) in zip('FBLR', name)]
 
 # seq: (UnrealName, first Q2 frame, last Q2 frame, rate, group)
 # notify: (UnrealSeq, Q2 frame the function runs on, Function)
@@ -111,6 +137,132 @@ MODELS = [
                   ('AttackClub', 'att_c13', 'Swing'),
                   ('AttackClub', 'att_c17', 'ClubHit')]),
     dict(
+        mesh='Q2InfantryMesh', md2='models/monsters/infantry/tris.md2', zshift=MONSTER_Z_SHIFT,
+        skins=[('Q2Infantry', 'models/monsters/infantry/skin.pcx'),
+               ('Q2InfantryPain', 'models/monsters/infantry/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand50', 'stand71', 10, ''),
+              ('StillLook', 'stand01', 'stand49', 10, ''),
+              ('WalkF', 'walk03', 'walk14', 10, ''),
+              ('RunF', 'run01', 'run08', 10, ''),
+              ('AttackStart', 'attak101', 'attak110', 10, 'Attack'),
+              ('AttackHold', 'attak111', 'attak111', 10, 'Attack'),
+              ('AttackEnd', 'attak112', 'attak115', 10, 'Attack'),
+              ('AttackMelee', 'attak201', 'attak208', 10, 'Attack'),
+              ('Duck', 'duck01', 'duck05', 10, '')] +
+             hits([('pain101', 'pain110'), ('pain201', 'pain210'), ('pain101', 'pain110'), ('pain201', 'pain210')]) +
+             deaths([('death101', 'death120'), ('death201', 'death225'), ('death301', 'death309'), ('death101', 'death120')]) +
+             [('Jump', 'run01', 'run01', 10, ''),
+              ('Land', 'run02', 'run02', 10, ''),
+              ('Turn', 'stand50', 'stand54', 10, '')],
+        notifies=[('AttackStart', 'attak104', 'CockGun'),
+                  ('AttackMelee', 'attak203', 'Swing'),
+                  ('AttackMelee', 'attak206', 'Smack')]),
+    dict(
+        mesh='Q2GladiatorMesh', md2='models/monsters/gladiatr/tris.md2', zshift=-20.0,
+        skins=[('Q2Gladiator', 'models/monsters/gladiatr/skin.pcx'),
+               ('Q2GladiatorPain', 'models/monsters/gladiatr/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand1', 'stand7', 10, ''),
+              ('StillLook', 'stand1', 'stand7', 10, ''),
+              ('WalkF', 'walk1', 'walk16', 10, ''),
+              ('RunF', 'run1', 'run6', 10, ''),
+              ('AttackMelee', 'melee1', 'melee17', 10, 'Attack'),
+              ('AttackGun', 'attack1', 'attack9', 10, 'Attack')] +
+             hits([('pain1', 'pain6')] * 4) +
+             deaths([('death1', 'death22')] * 4) +
+             [('Jump', 'run1', 'run1', 10, ''),
+              ('Land', 'run2', 'run2', 10, ''),
+              ('Turn', 'stand1', 'stand5', 10, '')],
+        notifies=[('AttackMelee', 'melee5', 'Swing'),
+                  ('AttackMelee', 'melee7', 'Cleave'),
+                  ('AttackMelee', 'melee11', 'Swing'),
+                  ('AttackMelee', 'melee14', 'Cleave'),
+                  ('AttackGun', 'attack4', 'FireRail')]),
+    dict(
+        mesh='Q2MutantMesh', md2='models/monsters/mutant/tris.md2', zshift=-12.0,
+        skins=[('Q2Mutant', 'models/monsters/mutant/skin.pcx'),
+               ('Q2MutantPain', 'models/monsters/mutant/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand101', 'stand151', 10, ''),
+              ('StillLook', 'stand152', 'stand164', 10, ''),
+              ('WalkF', 'walk05', 'walk16', 10, ''),
+              ('RunF', 'run03', 'run08', 10, ''),
+              ('AttackMelee', 'attack09', 'attack15', 10, 'Attack'),
+              ('AttackJump', 'attack01', 'attack04', 10, 'Attack'),
+              ('AttackJumpAir', 'attack05', 'attack05', 10, 'Attack'),
+              ('AttackJumpLand', 'attack06', 'attack08', 10, 'Attack')] +
+             hits([('pain101', 'pain105'), ('pain201', 'pain206'), ('pain301', 'pain311'), ('pain101', 'pain105')]) +
+             deaths([('death101', 'death109'), ('death201', 'death210'), ('death101', 'death109'), ('death201', 'death210')]) +
+             [('Jump', 'attack05', 'attack05', 10, ''),
+              ('Land', 'attack06', 'attack06', 10, ''),
+              ('Turn', 'stand101', 'stand105', 10, '')],
+        notifies=[('RunF', 'run04', 'Step'),
+                  ('RunF', 'run06', 'Step'),
+                  ('AttackMelee', 'attack11', 'HitLeft'),
+                  ('AttackMelee', 'attack14', 'HitRight'),
+                  ('AttackJump', 'attack03', 'JumpTakeoff')]),
+    dict(
+        mesh='Q2IronMaidenMesh', md2='models/monsters/bitch/tris.md2', zshift=-28.0,
+        skins=[('Q2IronMaiden', 'models/monsters/bitch/skin.pcx'),
+               ('Q2IronMaidenPain', 'models/monsters/bitch/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand101', 'stand130', 10, ''),
+              ('StillLook', 'stand201', 'stand230', 10, ''),
+              ('WalkF', 'walk11', 'walk20', 10, ''),
+              ('RunF', 'walk11', 'walk20', 10, ''),
+              ('AttackRocketStart', 'attak101', 'attak113', 10, 'Attack'),
+              ('AttackRocket', 'attak114', 'attak127', 10, 'Attack'),
+              ('AttackRocketEnd', 'attak128', 'attak132', 10, 'Attack'),
+              ('AttackSlashStart', 'attak201', 'attak203', 10, 'Attack'),
+              ('AttackSlash', 'attak204', 'attak212', 10, 'Attack'),
+              ('AttackSlashEnd', 'attak213', 'attak216', 10, 'Attack'),
+              ('Duck', 'duck01', 'duck07', 10, '')] +
+             hits([('pain101', 'pain105'), ('pain201', 'pain205'), ('pain101', 'pain105'), ('pain201', 'pain205')]) +
+             deaths([('death101', 'death112'), ('death201', 'death223'), ('death101', 'death112'), ('death201', 'death223')]) +
+             [('Jump', 'walk11', 'walk11', 10, ''),
+              ('Land', 'walk12', 'walk12', 10, ''),
+              ('Turn', 'stand101', 'stand105', 10, '')],
+        notifies=[('StillLook', 'stand209', 'Moan'),
+                  ('AttackRocketStart', 'attak101', 'PreRocket'),
+                  ('AttackRocket', 'attak114', 'FireRocket'),
+                  ('AttackRocket', 'attak121', 'Reload'),
+                  ('AttackSlash', 'attak205', 'Slash')]),
+    dict(
+        mesh='Q2TankMesh', md2='models/monsters/tank/tris.md2', zshift=-28.0,
+        skins=[('Q2Tank', 'models/monsters/tank/skin.pcx'),
+               ('Q2TankPain', 'models/monsters/tank/pain.pcx'),
+               ('Q2TankCommander', 'models/monsters/tank/../ctank/skin.pcx'),
+               ('Q2TankCommanderPain', 'models/monsters/tank/../ctank/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand01', 'stand30', 10, ''),
+              ('StillLook', 'stand01', 'stand30', 10, ''),
+              ('WalkF', 'walk05', 'walk20', 10, ''),
+              ('RunF', 'walk05', 'walk20', 10, ''),
+              ('AttackBlast', 'attak101', 'attak116', 10, 'Attack'),
+              ('AttackReBlast', 'attak111', 'attak116', 10, 'Attack'),
+              ('AttackBlastEnd', 'attak117', 'attak122', 10, 'Attack'),
+              ('AttackRocketStart', 'attak301', 'attak321', 10, 'Attack'),
+              ('AttackRocket', 'attak322', 'attak330', 10, 'Attack'),
+              ('AttackRocketEnd', 'attak331', 'attak353', 10, 'Attack'),
+              ('AttackChain', 'attak401', 'attak429', 10, 'Attack')] +
+             hits([('pain101', 'pain104'), ('pain201', 'pain205'), ('pain101', 'pain104'), ('pain201', 'pain205')]) +
+             deaths([('death101', 'death132')] * 4) +
+             [('Jump', 'walk05', 'walk05', 10, ''),
+              ('Land', 'walk06', 'walk06', 10, ''),
+              ('Turn', 'stand01', 'stand05', 10, '')],
+        notifies=[('WalkF', 'walk12', 'Footstep'), ('WalkF', 'walk20', 'Footstep'),
+                  ('RunF', 'walk12', 'Footstep'), ('RunF', 'walk20', 'Footstep'),
+                  ('AttackBlast', 'attak110', 'BlastA'),
+                  ('AttackBlast', 'attak113', 'BlastB'),
+                  ('AttackBlast', 'attak116', 'BlastC'),
+                  ('AttackReBlast', 'attak113', 'BlastB'),
+                  ('AttackReBlast', 'attak116', 'BlastC'),
+                  ('AttackRocket', 'attak324', 'RocketA'),
+                  ('AttackRocket', 'attak327', 'RocketB'),
+                  ('AttackRocket', 'attak330', 'RocketC'),
+                  ('DeathF', 'death128', 'Thud')] +
+                 [('AttackChain', 'attak4%02d' % f, 'FireChain') for f in range(6, 25)]),
+    dict(
+        mesh='Q2RocketMesh', md2='models/objects/rocket/tris.md2', zshift=0.0,
+        skins=[('Q2Rocket', 'models/objects/rocket/skin.pcx')],
+        seqs=[('Still', None, None, 10, '')], notifies=[]),
+    dict(
         mesh='Q2LaserMesh', md2='models/objects/laser/tris.md2', zshift=0.0,
         skins=[('Q2Laser', 'models/objects/laser/skin.pcx')],
         seqs=[('Still', None, None, 10, '')], notifies=[]),
@@ -150,6 +302,68 @@ SOUNDS = [
     ('Q2BerserkerDeath', 'sound/berserk/Berdeth2.wav'),
     ('Q2BerserkerPunch', 'sound/berserk/attack.wav'),
     ('Q2BerserkerHit', 'sound/berserk/xfire.wav'),
+    ('Q2InfantrySight', 'sound/infantry/infsght1.wav'),
+    ('Q2InfantryIdle', 'sound/infantry/infidle1.wav'),
+    ('Q2InfantrySearch', 'sound/infantry/infsrch1.wav'),
+    ('Q2InfantryPain1', 'sound/infantry/infpain1.wav'),
+    ('Q2InfantryPain2', 'sound/infantry/infpain2.wav'),
+    ('Q2InfantryDeath1', 'sound/infantry/infdeth1.wav'),
+    ('Q2InfantryDeath2', 'sound/infantry/infdeth2.wav'),
+    ('Q2InfantryGun', 'sound/infantry/infatck1.wav'),
+    ('Q2InfantryCock', 'sound/infantry/infatck3.wav'),
+    ('Q2InfantrySwing', 'sound/infantry/infatck2.wav'),
+    ('Q2InfantryPunch', 'sound/infantry/melee2.wav'),
+    ('Q2GladiatorSight', 'sound/gladiator/sight.wav'),
+    ('Q2GladiatorIdle', 'sound/gladiator/gldidle1.wav'),
+    ('Q2GladiatorSearch', 'sound/gladiator/gldsrch1.wav'),
+    ('Q2GladiatorPain1', 'sound/gladiator/pain.wav'),
+    ('Q2GladiatorPain2', 'sound/gladiator/gldpain2.wav'),
+    ('Q2GladiatorDeath', 'sound/gladiator/glddeth2.wav'),
+    ('Q2GladiatorCharge', 'sound/gladiator/railgun.wav'),
+    ('Q2GladiatorSwing', 'sound/gladiator/melee1.wav'),
+    ('Q2GladiatorHit', 'sound/gladiator/melee2.wav'),
+    ('Q2GladiatorMiss', 'sound/gladiator/melee3.wav'),
+    ('Q2RailFire', 'sound/weapons/railgf1a.wav'),
+    ('Q2MutantSight', 'sound/mutant/mutsght1.wav'),
+    ('Q2MutantIdle', 'sound/mutant/mutidle1.wav'),
+    ('Q2MutantSearch', 'sound/mutant/mutsrch1.wav'),
+    ('Q2MutantPain1', 'sound/mutant/mutpain1.wav'),
+    ('Q2MutantPain2', 'sound/mutant/mutpain2.wav'),
+    ('Q2MutantDeath', 'sound/mutant/mutdeth1.wav'),
+    ('Q2MutantSwing', 'sound/mutant/mutatck1.wav'),
+    ('Q2MutantHit1', 'sound/mutant/mutatck2.wav'),
+    ('Q2MutantHit2', 'sound/mutant/mutatck3.wav'),
+    ('Q2MutantStep1', 'sound/mutant/step1.wav'),
+    ('Q2MutantStep2', 'sound/mutant/step2.wav'),
+    ('Q2MutantStep3', 'sound/mutant/step3.wav'),
+    ('Q2MutantThud', 'sound/mutant/thud1.wav'),
+    ('Q2IronMaidenSight', 'sound/chick/chksght1.wav'),
+    ('Q2IronMaidenIdle1', 'sound/chick/chkidle1.wav'),
+    ('Q2IronMaidenIdle2', 'sound/chick/chkidle2.wav'),
+    ('Q2IronMaidenSearch', 'sound/chick/chksrch1.wav'),
+    ('Q2IronMaidenPain1', 'sound/chick/chkpain1.wav'),
+    ('Q2IronMaidenPain2', 'sound/chick/chkpain2.wav'),
+    ('Q2IronMaidenPain3', 'sound/chick/chkpain3.wav'),
+    ('Q2IronMaidenDeath1', 'sound/chick/chkdeth1.wav'),
+    ('Q2IronMaidenDeath2', 'sound/chick/chkdeth2.wav'),
+    ('Q2IronMaidenPreRocket', 'sound/chick/chkatck1.wav'),
+    ('Q2IronMaidenRocket', 'sound/chick/chkatck2.wav'),
+    ('Q2IronMaidenSwing', 'sound/chick/chkatck3.wav'),
+    ('Q2IronMaidenSlash', 'sound/chick/chkatck4.wav'),
+    ('Q2IronMaidenReload', 'sound/chick/chkatck5.wav'),
+    ('Q2TankSight', 'sound/tank/sight1.wav'),
+    ('Q2TankIdle', 'sound/tank/tnkidle1.wav'),
+    ('Q2TankPain', 'sound/tank/tnkpain2.wav'),
+    ('Q2TankDeath', 'sound/tank/death.wav'),
+    ('Q2TankThud', 'sound/tank/tnkdeth2.wav'),
+    ('Q2TankStep', 'sound/tank/step.wav'),
+    ('Q2TankRocket', 'sound/tank/tnkatck1.wav'),
+    ('Q2TankBlaster', 'sound/tank/tnkatck3.wav'),
+    ('Q2TankChain1', 'sound/tank/tnkatk2a.wav'),
+    ('Q2TankChain2', 'sound/tank/tnkatk2b.wav'),
+    ('Q2TankChain3', 'sound/tank/tnkatk2c.wav'),
+    ('Q2RocketFly', 'sound/weapons/rockfly.wav'),
+    ('Q2RocketExplode', 'sound/weapons/rocklx1a.wav'),
     ('Q2LaserFly', 'sound/misc/lasfly.wav'),
     ('Q2LaserHit', 'sound/weapons/lashit.wav'),
     ('Q2GrenadeBounce1', 'sound/weapons/HGRENB1A.WAV'),
@@ -281,11 +495,13 @@ def write_3d(base, sw, sh, st, tris, frames, zshift):
         for t in (t0, t1, t2):
             s, tt = st[t]
             uv += [min(255, max(0, int(s * 256 / sw))), min(255, max(0, int(tt * 256 / sh)))]
-        # Quake II's Y axis points left, Unreal's points right. Mirroring Y
-        # flips the winding, so the vertex order is reversed to match.
-        d += struct.pack('<3H', v0, v2, v1)
+        # Quake II's Y axis points left, Unreal's points right, and Unreal's
+        # frame is left-handed where Quake II's is right-handed. Mirroring Y
+        # converts between the two, so the vertex order is kept as it is:
+        # reversing it turns the mesh inside out (faces culled, body hollow).
+        d += struct.pack('<3H', v0, v1, v2)
         d += struct.pack('<bb', 0, 0)
-        d += bytes([uv[0], uv[1], uv[4], uv[5], uv[2], uv[3]])
+        d += bytes(uv)
         d += struct.pack('<bb', 0, 0)
     with open(base + '_d.3d', 'wb') as f:
         f.write(d)
@@ -301,24 +517,42 @@ def write_3d(base, sw, sh, st, tris, frames, zshift):
 # Main
 # ---------------------------------------------------------------------------
 
+def header(cls, *lines):
+    return (['//' + '=' * 78,
+             '// %s - GENERATED by Tools/q2monsters_assets.py, do not edit by hand.' % cls] +
+            ['// ' + l for l in lines] +
+            ['//' + '=' * 78,
+             'class %s extends Object' % cls,
+             '\tabstract;', ''])
+
+
+def write_uc(pkgdir, cls, lines):
+    lines = lines + ['defaultproperties', '{', '}', '']
+    with open(os.path.join(pkgdir, 'Classes', cls + '.uc'), 'wb') as f:
+        f.write('\r\n'.join(lines).encode('latin-1'))
+
+
 def main():
     if len(sys.argv) != 3:
         raise SystemExit(__doc__)
-    q2, pkg = sys.argv[1], sys.argv[2]
+    q2, root = sys.argv[1], sys.argv[2]
+    tex = os.path.join(root, TEXTURE_PACKAGE)
+    mdl = os.path.join(root, MODEL_PACKAGE)
+    snd = os.path.join(root, SOUND_PACKAGE)
     pak = Pak(os.path.join(q2, 'baseq2', 'pak0.pak'))
-    for sub in ('Models', 'Textures', 'Sounds', 'Classes'):
-        os.makedirs(os.path.join(pkg, sub), exist_ok=True)
+    for d, sub in ((tex, 'Textures'), (mdl, 'Models'), (snd, 'Sounds')):
+        for s in (sub, 'Classes'):
+            os.makedirs(os.path.join(d, s), exist_ok=True)
 
-    uc = ['//' + '=' * 78,
-          '// Q2Assets - GENERATED by Tools/q2monsters_assets.py, do not edit by hand.',
-          '// Imports the Quake II models, skins and sounds the monsters use.',
-          '//' + '=' * 78,
-          'class Q2Assets extends Object',
-          '\tabstract;', '']
+    tu = header('Q2Textures', 'Imports the Quake II monster and projectile skins into group Skins:',
+                "Texture'%s.Skins.<Name>'. Shipped as Textures\\%s.utx." % (TEXTURE_PACKAGE, TEXTURE_PACKAGE))
+    uc = header('Q2Models', 'Imports the Quake II monster and projectile meshes: VertMesh\'%s.<Mesh>\'.' % MODEL_PACKAGE,
+                'Shipped as Animations\\%s.ukx. Built after %s, whose skins the' % (MODEL_PACKAGE, TEXTURE_PACKAGE),
+                'meshes take as their default texture.')
 
     for m in MODELS:
         sw, sh, st, tris, frames = read_md2(pak.read(m['md2']))
-        write_3d(os.path.join(pkg, 'Models', m['mesh']), sw, sh, st, tris, frames, m['zshift'])
+        write_3d(os.path.join(mdl, 'Models', m['mesh']), sw, sh, st, tris, frames, m['zshift'])
         index = {name: i for i, (name, _) in enumerate(frames)}
         mesh = m['mesh']
 
@@ -338,10 +572,10 @@ def main():
                 line += ' GROUP=%s' % group
             uc.append(line)
         uc.append('#exec MESHMAP SCALE MESHMAP=%s X=%g Y=%g Z=%g' % (mesh, 0.125 * WORLD_SCALE, 0.125 * WORLD_SCALE, 0.25 * WORLD_SCALE))
-        for n, (tex, pcx) in enumerate(m['skins']):
+        for name, pcx in m['skins']:
             w, h, rows, pal = read_pcx(pak.read(pcx))
-            write_bmp(os.path.join(pkg, 'Textures', tex + '.bmp'), w, h, rows, pal)
-            uc.append('#exec TEXTURE IMPORT NAME=%s FILE=Textures\\%s.bmp GROUP=Skins MIPS=ON' % (tex, tex))
+            write_bmp(os.path.join(tex, 'Textures', name + '.bmp'), w, h, rows, pal)
+            tu.append('#exec TEXTURE IMPORT NAME=%s FILE=Textures\\%s.bmp GROUP=Skins MIPS=ON' % (name, name))
         uc.append('#exec MESHMAP SETTEXTURE MESHMAP=%s NUM=0 TEXTURE=%s' % (mesh, m['skins'][0][0]))
         for seq, frame, func in m['notifies']:
             start, count = seqstart[seq]
@@ -349,15 +583,16 @@ def main():
             uc.append('#exec MESH NOTIFY MESH=%s SEQ=%s TIME=%.3f FUNCTION=%s' % (mesh, seq, t, func))
         uc.append('')
 
-    uc.append('// Sounds')
-    for name, path in SOUNDS:
-        with open(os.path.join(pkg, 'Sounds', name + '.wav'), 'wb') as f:
-            f.write(pak.read(path))
-        uc.append('#exec AUDIO IMPORT FILE="Sounds\\%s.wav" NAME="%s" GROUP="Q2"' % (name, name))
-    uc += ['', 'defaultproperties', '{', '}', '']
+    write_uc(tex, 'Q2Textures', tu + [''])
+    write_uc(mdl, 'Q2Models', uc)
 
-    with open(os.path.join(pkg, 'Classes', 'Q2Assets.uc'), 'wb') as f:
-        f.write('\r\n'.join(uc).encode('latin-1'))
+    su = header('Q2Sounds', "Imports the Quake II sounds into group Q2: Sound'%s.Q2.<Name>'." % SOUND_PACKAGE,
+                'Shipped as Sounds\\%s.uax.' % SOUND_PACKAGE)
+    for name, path in SOUNDS:
+        with open(os.path.join(snd, 'Sounds', name + '.wav'), 'wb') as f:
+            f.write(pak.read(path))
+        su.append('#exec AUDIO IMPORT FILE="Sounds\\%s.wav" NAME="%s" GROUP="Q2"' % (name, name))
+    write_uc(snd, 'Q2Sounds', su + [''])
     print('ok: %d models, %d sounds' % (len(MODELS), len(SOUNDS)))
 
 
