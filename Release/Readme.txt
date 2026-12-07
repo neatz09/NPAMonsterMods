@@ -3,9 +3,9 @@ NPA Monster Manager v1.0
 For Unreal Tournament 2004 (Invasion and NPA Extreme Invasion)
 
 Manage which monsters are used, tune their size, health, speed, score and
-damage, randomise them, and build custom wave lists. Based on Monster
+damage, randomize them, and build custom wave lists. Based on Monster
 Manager 1.8, renamed to NPAMonsterManager so it can be installed next to
-the old version without conflicts.
+the old version without conflicts as well as preserve the original source.
 
 
 WHAT'S NEW IN v1.0
