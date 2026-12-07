@@ -1,0 +1,14 @@
+# UnrealScript and UT2004 text files: keep CRLF (UCC reads Latin-1 bytes)
+*.uc   text eol=crlf
+*.int  text eol=crlf
+*.ini  text eol=crlf
+*.txt  text eol=crlf
+*.md   text eol=crlf
+
+# Binary game files
+*.u    binary
+*.ucl  binary
+*.uz2  binary
+*.wav  binary
+*.WAV  binary
+*.zip  binary

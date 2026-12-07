@@ -1,0 +1,3 @@
+[Public]
+Object=(Class=Class,MetaClass=Engine.Mutator,Name=NPAMonsterManager.MutMonsterManager,Description="Manage monster attributes, configure random various changes to monster attributes, including size, speed, points and health, and customize waves.")
+Object=(Class=class,MetaClass=Xinterface.GUIUserKeyBinding,Name=NPAMonsterManager.MMKeyBinding)
