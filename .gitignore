@@ -10,3 +10,9 @@ Release/*.zip
 
 # Local backups of the pre-rename source
 _backup_before_preview/
+
+# Quake II assets extracted from the user's own game by Tools/q2monsters_assets.py
+# (id Software's files: never commit them)
+Q2Monsters Source/NPAQ2Monsters/Models/
+Q2Monsters Source/NPAQ2Monsters/Textures/
+Q2Monsters Source/NPAQ2Monsters/Sounds/
