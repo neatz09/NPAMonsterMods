@@ -8,6 +8,7 @@ function DropFrom(vector StartLocation)
 	local vector X, Y, Z;
 	local vector DropVelocity, SpawnLoc;
 	local Actor A;
+	local Pickup P;
 
 	if(Pawn(Owner)!=None)
 	{
@@ -21,9 +22,25 @@ function DropFrom(vector StartLocation)
 		{
 			A.LifeSpan = DropLifeSpan;
 
-			if(Pickup(A) != None)
+			P = Pickup(A);
+			if(P != None)
 			{
-				Pickup(A).InitDroppedPickupFor(None);
+				// InitDroppedPickupFor() sets up a dropped item but parks it in
+				// Engine.Pickup's FallingPickup state (and later FadeOut). Both extend
+				// Engine.Pickup's own 'Pickup' state, so a touch runs the generic
+				// Pickup.Touch(), not the item's override: UDamagePack, health packs etc.
+				// then SpawnCopy() a None InventoryType. The player gets the
+				// "DOUBLE DAMAGE!" message but EnableUDamage() never runs: no weapon
+				// shader and no extra damage. Put the item back in its own 'Pickup' state.
+				P.InitDroppedPickupFor(None);
+				P.GotoState('Pickup');
+
+				// Pickup.BeginState() starts an 8s timer into FadeOut (same generic
+				// Touch problem). Let LifeSpan remove the drop instead; this also makes
+				// DropLifeSpan work, which InitDroppedPickupFor() overwrote with 16.
+				P.SetTimer(0, false);
+				if(DropLifeSpan > 0)
+					P.LifeSpan = DropLifeSpan;
 			}
 			else
 			{

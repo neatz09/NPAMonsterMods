@@ -174,7 +174,7 @@ defaultproperties
 	OverallMonsterDropChance=0.250000
 	ItemMessage="special item"
 	bAddToServerPackages=True
-	FriendlyName="Monster Artifact Drop v2"
+	FriendlyName="Monster Artifact Drop v2 Fix"
 	Description="Makes monsters drop artifacts and other items."
 	bAlwaysRelevant=True
 	RemoteRole=ROLE_SimulatedProxy

@@ -7,7 +7,7 @@ function ScoreKill(Controller Killer, Controller Killed)
 
 	if( Monster(Killed.Pawn) != None)
 	{
-		Inv = Killed.Pawn.FindInventoryType(class'MonsterArtifactDropv2.ItemDropInv');
+		Inv = Killed.Pawn.FindInventoryType(class'MonsterArtifactDropV2Fix.ItemDropInv');
 		if(Inv != None)
 		{
 			GetAxes(Killed.Pawn.GetViewRotation(), X, Y, Z);
