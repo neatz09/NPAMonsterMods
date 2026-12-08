@@ -24,6 +24,8 @@ class Q2Textures extends Object
 #exec TEXTURE IMPORT NAME=Q2MutantPain FILE=Textures\Q2MutantPain.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2IronMaiden FILE=Textures\Q2IronMaiden.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2IronMaidenPain FILE=Textures\Q2IronMaidenPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2IronMaidenHeat FILE=Textures\Q2IronMaidenHeat.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2IronMaidenHeatPain FILE=Textures\Q2IronMaidenHeatPain.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Tank FILE=Textures\Q2Tank.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2TankPain FILE=Textures\Q2TankPain.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2TankCommander FILE=Textures\Q2TankCommander.bmp GROUP=Skins MIPS=ON
@@ -48,9 +50,28 @@ class Q2Textures extends Object
 #exec TEXTURE IMPORT NAME=Q2JorgPain FILE=Textures\Q2JorgPain.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Makron FILE=Textures\Q2Makron.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2MakronPain FILE=Textures\Q2MakronPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Shark FILE=Textures\Q2Shark.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SharkPain FILE=Textures\Q2SharkPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Insane FILE=Textures\Q2Insane.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Insane2 FILE=Textures\Q2Insane2.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Insane3 FILE=Textures\Q2Insane3.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Gekk FILE=Textures\Q2Gekk.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2GekkPain FILE=Textures\Q2GekkPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2GekkPain2 FILE=Textures\Q2GekkPain2.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Loogie FILE=Textures\Q2Loogie.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Ripper FILE=Textures\Q2Ripper.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Rocket FILE=Textures\Q2Rocket.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Laser FILE=Textures\Q2Laser.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2LaserBlue FILE=Textures\Q2LaserBlue.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Grenade FILE=Textures\Q2Grenade.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Phalanx FILE=Textures\Q2Phalanx.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2PhalanxPain FILE=Textures\Q2PhalanxPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SoldierRipper FILE=Textures\Q2SoldierRipper.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SoldierRipperPain FILE=Textures\Q2SoldierRipperPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SoldierHyper FILE=Textures\Q2SoldierHyper.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SoldierHyperPain FILE=Textures\Q2SoldierHyperPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SoldierLaser FILE=Textures\Q2SoldierLaser.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SoldierLaserPain FILE=Textures\Q2SoldierLaserPain.bmp GROUP=Skins MIPS=ON
 
 defaultproperties
 {

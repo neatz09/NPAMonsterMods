@@ -1,6 +1,8 @@
 """Build the Quake II asset packages from a Quake II install.
 
-Reads models, skins and sounds out of baseq2/pak0.pak and writes three
+Reads models, skins and sounds out of baseq2/pak0.pak, and out of the
+mission packs' paks for paths given as 'xatrix:<path>' (The Reckoning) or
+'rogue:<path>' (Ground Zero), and writes three
 asset-only packages under the output folder, so the monster code package
 (NPAQ2Monsters) holds code only and other mods can reuse the assets:
 
@@ -202,7 +204,11 @@ MODELS = [
     dict(
         mesh='Q2IronMaidenMesh', md2='models/monsters/bitch/tris.md2', zshift=-28.0,
         skins=[('Q2IronMaiden', 'models/monsters/bitch/skin.pcx'),
-               ('Q2IronMaidenPain', 'models/monsters/bitch/pain.pcx')],
+               ('Q2IronMaidenPain', 'models/monsters/bitch/pain.pcx'),
+               # The Reckoning's heat-seeking Iron Maiden (bi_pain.pcx is the
+               # damaged skin, bi_sk3.pcx the clean one)
+               ('Q2IronMaidenHeat', 'xatrix:models/monsters/bitch/bi_sk3.pcx'),
+               ('Q2IronMaidenHeatPain', 'xatrix:models/monsters/bitch/bi_pain.pcx')],
         seqs=[('Idle_Rest', 'stand101', 'stand130', 10, ''),
               ('StillLook', 'stand201', 'stand230', 10, ''),
               ('WalkF', 'walk11', 'walk20', 10, ''),
@@ -478,17 +484,149 @@ MODELS = [
                  [('Death' + d, 'death293', 'BrainSplorch') for d in 'FBLR'] +
                  [('AttackHyper', 'attak4%02d' % f, 'FireHyper') for f in range(5, 22)]),
     dict(
+        # Barracuda Shark: box -8..20, centre 6. Swims only.
+        mesh='Q2SharkMesh', md2='models/monsters/flipper/tris.md2', zshift=-6.0,
+        skins=[('Q2Shark', 'models/monsters/flipper/skin.pcx'),
+               ('Q2SharkPain', 'models/monsters/flipper/pain.pcx')],
+        seqs=[('Idle_Rest', 'flphor01', 'flphor24', 10, ''),
+              ('StillLook', 'flphor01', 'flphor24', 10, ''),
+              ('WalkF', 'flphor01', 'flphor24', 10, ''),
+              ('RunF', 'flpver06', 'flpver29', 10, ''),
+              ('AttackBite', 'flpbit01', 'flpbit20', 10, 'Attack')] +
+             hits([('flppn101', 'flppn105'), ('flppn201', 'flppn205')] * 2) +
+             deaths([('flpdth01', 'flpdth56')] * 4) +
+             [('Jump', 'flphor01', 'flphor01', 10, ''),
+              ('Land', 'flphor02', 'flphor02', 10, ''),
+              ('Turn', 'flphor01', 'flphor05', 10, '')],
+        notifies=[('AttackBite', 'flpbit01', 'Chomp'),
+                  ('AttackBite', 'flpbit14', 'Bite'),
+                  ('AttackBite', 'flpbit19', 'Bite')]),
+    dict(
+        # Insane Marine (and the crucified one): never attacks
+        mesh='Q2InsaneMesh', md2='models/monsters/insane/tris.md2', zshift=MONSTER_Z_SHIFT,
+        skins=[('Q2Insane', 'models/monsters/insane/i_skin.pcx'),
+               ('Q2Insane2', 'models/monsters/insane/i_skin02.pcx'),
+               ('Q2Insane3', 'models/monsters/insane/i_skin03.pcx')],
+        seqs=[('Idle_Rest', 'stand60', 'stand65', 10, ''),
+              ('StillLook', 'stand65', 'stand94', 10, ''),
+              ('WalkF', 'walk27', 'walk39', 10, ''),
+              ('RunF', 'walk1', 'walk26', 10, ''),
+              ('FallDown', 'stand1', 'stand40', 10, 'Attack'),
+              ('OnGround', 'stand100', 'stand160', 10, 'Attack'),
+              ('GetUp', 'stand41', 'stand59', 10, 'Attack'),
+              ('Crawl', 'crawl1', 'crawl9', 10, ''),
+              ('Cross', 'cross1', 'cross15', 10, ''),
+              ('CrossStruggle', 'cross16', 'cross30', 10, '')] +
+             hits([('st_pain2', 'st_pain12')] * 4) +
+             deaths([('st_death2', 'st_death18')] * 4) +
+             [('Jump', 'walk1', 'walk1', 10, ''),
+              ('Land', 'walk2', 'walk2', 10, ''),
+              ('Turn', 'stand60', 'stand64', 10, '')],
+        notifies=[('StillLook', 'stand65', 'Shake'),
+                  ('FallDown', 'stand8', 'Moan'),
+                  ('FallDown', 'stand28', 'Fist'),
+                  ('FallDown', 'stand34', 'Fist'),
+                  ('OnGround', 'stand116', 'Fist'),
+                  ('OnGround', 'stand133', 'Moan'),
+                  ('OnGround', 'stand153', 'Scream'),
+                  ('WalkF', 'walk27', 'Scream'),
+                  ('RunF', 'walk1', 'Scream'),
+                  ('Cross', 'cross1', 'Moan'),
+                  ('CrossStruggle', 'cross16', 'Scream')]),
+    dict(
+        # The Reckoning's Gekk: box -24..24, centre 0
+        mesh='Q2GekkMesh', md2='xatrix:models/monsters/gekk/tris.md2', zshift=0.0,
+        skins=[('Q2Gekk', 'xatrix:models/monsters/gekk/gekk.pcx'),
+               ('Q2GekkPain', 'xatrix:models/monsters/gekk/gekpain1.pcx'),
+               ('Q2GekkPain2', 'xatrix:models/monsters/gekk/gekpain2.pcx')],
+        seqs=[('Idle_Rest', 'stand_01', 'stand_39', 10, ''),
+              ('StillLook', 'idle_01', 'idle_32', 10, ''),
+              ('WalkF', 'run_01', 'run_06', 10, ''),
+              ('RunF', 'run_01', 'run_06', 10, ''),
+              ('Swim', 'swim_01', 'swim_32', 10, ''),
+              ('AttackSpit', 'spit_01', 'spit_07', 10, 'Attack'),
+              ('AttackClaw1', 'clawatk3_01', 'clawatk3_09', 10, 'Attack'),
+              ('AttackClaw2', 'clawatk5_01', 'clawatk5_09', 10, 'Attack'),
+              ('AttackWater', 'attack_01', 'attack_21', 10, 'Attack'),
+              ('AttackLeap', 'leapatk_01', 'leapatk_06', 10, 'Attack'),
+              ('AttackLeapAir', 'leapatk_09', 'leapatk_10', 10, 'Attack'),
+              ('AttackLeapLand', 'leapatk_11', 'leapatk_19', 10, 'Attack'),
+              ('Duck', 'lduck_01', 'lduck_13', 10, '')] +
+             hits([('pain3_01', 'pain3_11'), ('pain4_01', 'pain4_13')] * 2) +
+             deaths([('death1_01', 'death1_10'), ('death2_01', 'death2_11'),
+                     ('death3_01', 'death3_07'), ('death1_01', 'death1_10')]) +
+             [('Jump', 'leapatk_07', 'leapatk_07', 10, ''),
+              ('Land', 'leapatk_11', 'leapatk_11', 10, ''),
+              ('Turn', 'stand_01', 'stand_05', 10, '')],
+        notifies=[('WalkF', 'run_04', 'Step'), ('RunF', 'run_04', 'Step'),
+                  ('StillLook', 'idle_31', 'Heal'),
+                  ('AttackSpit', 'spit_06', 'Loogie'),
+                  ('AttackClaw1', 'clawatk3_04', 'HitLeft'),
+                  ('AttackClaw2', 'clawatk5_03', 'HitLeft'),
+                  ('AttackClaw2', 'clawatk5_06', 'HitRight'),
+                  ('AttackWater', 'attack_05', 'Bite'),
+                  ('AttackWater', 'attack_10', 'Bite'),
+                  ('AttackWater', 'attack_14', 'HitLeft'),
+                  ('AttackWater', 'attack_19', 'HitRight'),
+                  ('AttackLeap', 'leapatk_05', 'JumpTakeoff')]),
+    dict(
+        mesh='Q2LoogieMesh', md2='xatrix:models/objects/loogy/tris.md2', zshift=0.0,
+        skins=[('Q2Loogie', 'xatrix:models/objects/loogy/loogy_05.pcx')],
+        seqs=[('Still', None, None, 10, '')], notifies=[]),
+    dict(
+        mesh='Q2RipperMesh', md2='xatrix:models/objects/boomrang/tris.md2', zshift=0.0,
+        skins=[('Q2Ripper', 'xatrix:models/objects/boomrang/boo_post.pcx')],
+        seqs=[('Still', None, None, 10, '')], notifies=[]),
+    dict(
         mesh='Q2RocketMesh', md2='models/objects/rocket/tris.md2', zshift=0.0,
         skins=[('Q2Rocket', 'models/objects/rocket/skin.pcx')],
         seqs=[('Still', None, None, 10, '')], notifies=[]),
     dict(
         mesh='Q2LaserMesh', md2='models/objects/laser/tris.md2', zshift=0.0,
-        skins=[('Q2Laser', 'models/objects/laser/skin.pcx')],
+        skins=[('Q2Laser', 'models/objects/laser/skin.pcx'),
+               ('Q2LaserBlue', 'models/objects/laser/skin.pcx', 'blue')],
         seqs=[('Still', None, None, 10, '')], notifies=[]),
     dict(
         mesh='Q2GrenadeMesh', md2='models/objects/grenade/tris.md2', zshift=0.0,
         skins=[('Q2Grenade', 'models/objects/grenade/skin.pcx')],
         seqs=[('Still', None, None, 10, '')], notifies=[]),
+]
+
+
+def model(mesh):
+    return next(m for m in MODELS if m['mesh'] == mesh)
+
+
+# The Reckoning's Phalanx Gladiator and ripper/hyperblaster/laser soldiers use
+# the frames of the Gladiator and Soldier.
+MODELS += [
+    dict(
+        mesh='Q2PhalanxMesh', md2='xatrix:models/monsters/gladb/tris.md2', zshift=-20.0,
+        skins=[('Q2Phalanx', 'xatrix:models/monsters/gladb/skin.pcx'),
+               ('Q2PhalanxPain', 'xatrix:models/monsters/gladb/pain.pcx')],
+        seqs=model('Q2GladiatorMesh')['seqs'],
+        notifies=[n for n in model('Q2GladiatorMesh')['notifies'] if n[0] == 'AttackMelee'] +
+                 [('AttackGun', 'attack3', 'FirePlasma'),
+                  ('AttackGun', 'attack6', 'FirePlasma')]),
+    dict(
+        mesh='Q2SoldierXMesh', md2='xatrix:models/monsters/soldierh/tris.md2', zshift=MONSTER_Z_SHIFT,
+        skins=[('Q2SoldierRipper', 'xatrix:models/monsters/soldierh/sold01.pcx'),
+               ('Q2SoldierRipperPain', 'xatrix:models/monsters/soldierh/sold01_p.pcx'),
+               ('Q2SoldierHyper', 'xatrix:models/monsters/soldierh/sold02.pcx'),
+               ('Q2SoldierHyperPain', 'xatrix:models/monsters/soldierh/sold02_p.pcx'),
+               ('Q2SoldierLaser', 'xatrix:models/monsters/soldierh/sold03.pcx'),
+               ('Q2SoldierLaserPain', 'xatrix:models/monsters/soldierh/sold03_p.pcx')],
+        seqs=model('Q2SoldierMesh')['seqs'] + [('AttackBurst', 'attak103', 'attak107', 10, 'Attack')],
+        notifies=[('Attack1', 'attak103', 'FireWeapon'),
+                  ('Attack1', 'attak104', 'FireWeapon'),
+                  ('Attack1', 'attak105', 'FireWeapon'),
+                  ('Attack2', 'attak205', 'FireWeapon'),
+                  ('Attack2', 'attak206', 'FireWeapon'),
+                  ('Attack2', 'attak207', 'FireWeapon'),
+                  ('Attack4', 'attak403', 'FireWeapon'),
+                  ('AttackBurst', 'attak103', 'FireWeapon'),
+                  ('AttackBurst', 'attak104', 'FireWeapon'),
+                  ('AttackBurst', 'attak105', 'FireWeapon')]),
 ]
 
 # (UnrealName, pak path)
@@ -690,6 +828,49 @@ SOUNDS = [
     ('Q2GrenadeBounce1', 'sound/weapons/HGRENB1A.WAV'),
     ('Q2GrenadeBounce2', 'sound/weapons/HGRENB2A.WAV'),
     ('Q2GrenadeExplode', 'sound/weapons/GRENLX1A.WAV'),
+    ('Q2SharkChomp', 'sound/flipper/Flpatck1.wav'),
+    ('Q2SharkAttack', 'sound/flipper/Flpatck2.wav'),
+    ('Q2SharkPain1', 'sound/flipper/Flppain1.wav'),
+    ('Q2SharkPain2', 'sound/flipper/Flppain2.wav'),
+    ('Q2SharkDeath', 'sound/flipper/Flpdeth1.wav'),
+    ('Q2SharkIdle', 'sound/flipper/Flpidle1.wav'),
+    ('Q2SharkSearch', 'sound/flipper/Flpsrch1.wav'),
+    ('Q2SharkSight', 'sound/flipper/Flpsght1.wav'),
+    ('Q2InsaneFist', 'sound/insane/insane11.wav'),
+    ('Q2InsaneShake', 'sound/insane/insane5.wav'),
+    ('Q2InsaneMoan', 'sound/insane/insane7.wav'),
+    ('Q2InsaneScream1', 'sound/insane/insane1.wav'),
+    ('Q2InsaneScream2', 'sound/insane/insane2.wav'),
+    ('Q2InsaneScream3', 'sound/insane/insane3.wav'),
+    ('Q2InsaneScream4', 'sound/insane/insane4.wav'),
+    ('Q2InsaneScream5', 'sound/insane/insane6.wav'),
+    ('Q2InsaneScream6', 'sound/insane/insane8.wav'),
+    ('Q2InsaneScream7', 'sound/insane/insane9.wav'),
+    ('Q2InsaneScream8', 'sound/insane/insane10.wav'),
+    ('Q2MalePain25', 'sound/player/male/pain25_1.wav'),
+    ('Q2MalePain50', 'sound/player/male/pain50_1.wav'),
+    ('Q2MalePain75', 'sound/player/male/pain75_1.wav'),
+    ('Q2MalePain100', 'sound/player/male/pain100_1.wav'),
+    ('Q2MaleDeath1', 'sound/player/male/death1.wav'),
+    ('Q2MaleDeath2', 'sound/player/male/death2.wav'),
+    ('Q2MaleDeath3', 'sound/player/male/death3.wav'),
+    ('Q2MaleDeath4', 'sound/player/male/death4.wav'),
+    ('Q2GekkSwing', 'xatrix:sound/gek/gk_atck1.wav'),
+    ('Q2GekkHit1', 'xatrix:sound/gek/gk_atck2.wav'),
+    ('Q2GekkHit2', 'xatrix:sound/gek/gk_atck3.wav'),
+    ('Q2GekkDeath', 'xatrix:sound/gek/gk_deth1.wav'),
+    ('Q2GekkPain1', 'xatrix:sound/gek/gk_pain1.wav'),
+    ('Q2GekkPain2', 'xatrix:sound/gek/gk_pain2.wav'),
+    ('Q2GekkSight', 'xatrix:sound/gek/gk_sght1.wav'),
+    ('Q2GekkIdle', 'xatrix:sound/gek/gk_idle1.wav'),
+    ('Q2GekkStep1', 'xatrix:sound/gek/gk_step1.wav'),
+    ('Q2GekkStep2', 'xatrix:sound/gek/gk_step2.wav'),
+    ('Q2GekkStep3', 'xatrix:sound/gek/gk_step3.wav'),
+    ('Q2PlasmaShot', 'xatrix:sound/weapons/plasshot.wav'),
+    ('Q2PlasmaExplode', 'xatrix:sound/weapons/plasexpl.wav'),
+    ('Q2RipperFire', 'xatrix:sound/weapons/rippfire.wav'),
+    ('Q2HyperFire', 'sound/weapons/Hyprbf1a.wav'),
+    ('Q2HeatLock', 'sound/weapons/RAILGR1A.WAV'),
 ]
 
 # ---------------------------------------------------------------------------
@@ -714,6 +895,21 @@ class Pak:
         pos, size = self.ents[name.lower()]
         self.f.seek(pos)
         return self.f.read(size)
+
+
+class PakSet:
+    """baseq2/pak0.pak, plus a mission pack's pak0.pak for 'xatrix:' and
+    'rogue:' paths (opened when first needed)."""
+
+    def __init__(self, q2):
+        self.q2 = q2
+        self.paks = {'': Pak(os.path.join(q2, 'baseq2', 'pak0.pak'))}
+
+    def read(self, path):
+        game, _, name = path.rpartition(':')
+        if game not in self.paks:
+            self.paks[game] = Pak(os.path.join(self.q2, game, 'pak0.pak'))
+        return self.paks[game].read(name)
 
 # ---------------------------------------------------------------------------
 # PCX -> 8-bit BMP
@@ -760,8 +956,10 @@ def q2gl_intensity(pal, gamma=1.0, intensity=2.0):
     return bytes(table[c] for c in pal)
 
 
-def write_bmp(path, w, h, rows, pal):
+def write_bmp(path, w, h, rows, pal, recolor=None):
     pal = q2gl_intensity(pal)
+    if recolor == 'blue':           # swap red and blue (the blue hyperblaster bolt)
+        pal = b''.join(bytes([pal[i + 2], pal[i + 1], pal[i]]) for i in range(0, 768, 3))
     W, H = pow2(w), pow2(h)
     out = bytearray()
     for y in range(H - 1, -1, -1):          # BMP rows are bottom-up
@@ -882,7 +1080,7 @@ def main():
     tex = os.path.join(root, TEXTURE_PACKAGE)
     mdl = os.path.join(root, MODEL_PACKAGE)
     snd = os.path.join(root, SOUND_PACKAGE)
-    pak = Pak(os.path.join(q2, 'baseq2', 'pak0.pak'))
+    pak = PakSet(q2)
     for d, sub in ((tex, 'Textures'), (mdl, 'Models'), (snd, 'Sounds')):
         for s in (sub, 'Classes'):
             os.makedirs(os.path.join(d, s), exist_ok=True)
@@ -917,11 +1115,11 @@ def main():
                 line += ' GROUP=%s' % group
             uc.append(line)
         uc.append('#exec MESHMAP SCALE MESHMAP=%s X=%g Y=%g Z=%g' % (mesh, 0.125 * WORLD_SCALE, 0.125 * WORLD_SCALE, 0.25 * WORLD_SCALE))
-        for name, pcx in m['skins']:
+        for name, pcx, *recolor in m['skins']:
             if name in written:
                 continue
             w, h, rows, pal = read_pcx(pak.read(pcx))
-            write_bmp(os.path.join(tex, 'Textures', name + '.bmp'), w, h, rows, pal)
+            write_bmp(os.path.join(tex, 'Textures', name + '.bmp'), w, h, rows, pal, *recolor)
             tu.append('#exec TEXTURE IMPORT NAME=%s FILE=Textures\\%s.bmp GROUP=Skins MIPS=ON' % (name, name))
             written.add(name)
         uc.append('#exec MESHMAP SETTEXTURE MESHMAP=%s NUM=0 TEXTURE=%s' % (mesh, m['skins'][0][0]))
@@ -937,6 +1135,9 @@ def main():
         for seq, frame, func in m['notifies']:
             start, count = seqstart[seq]
             t = (index[frame] - start) / float(count)
+            # A notify at exactly 0 does not fire when the sequence is tweened
+            # into (PlayAnim with a tween time), so put it just after the start.
+            t = max(t, 0.01)
             uc.append('#exec MESH NOTIFY MESH=%s SEQ=%s TIME=%.3f FUNCTION=%s' % (mesh, seq, t, func))
         uc.append('')
 

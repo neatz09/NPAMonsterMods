@@ -24,6 +24,7 @@ var vector MuzzleOffset;         // Quake II flash offset (forward, right, up)
 var sound IdleSound, SearchSound;
 var float Q2Center;              // Quake II z of the bounding box centre
 var float BossExplodeDelay;      // bosses: seconds from death to BossExplode
+var name AttackAnim;             // the attack animation now playing
 
 // --- helpers -----------------------------------------------------------------
 
@@ -208,6 +209,7 @@ function bool Q2MeleeHit(int Damage, float Kick)
 // Start an attack animation and hold still while it plays.
 function StartAttack(name Anim)
 {
+	AttackAnim = Anim;
 	SetAnimAction(Anim);
 	Controller.bPreparingMove = true;
 	Acceleration = vect(0,0,0);
@@ -230,6 +232,7 @@ function bool ChainAttack(name Finished)
 
 function ChainAnim(name Anim)
 {
+	AttackAnim = Anim;
 	bWaitForAnim = false;
 	SetAnimAction(Anim);
 }
@@ -254,10 +257,17 @@ simulated function AnimEnd(int Channel)
 
 	if ( Channel == 0 && bShotAnim && Role == ROLE_Authority && Health > 0 && Controller != None )
 	{
-		GetAnimParams(0, Seq, Frame, Rate);
+		// Use the attack animation we started: when a rendered monster turns
+		// on the spot, the engine can report another sequence on channel 0
+		// here, and the attack would then restart instead of going on.
+		Seq = AttackAnim;
+		if ( Seq == '' )
+			GetAnimParams(0, Seq, Frame, Rate);
 		if ( ChainAttack(Seq) )
 			return;
 	}
+	if ( Channel == 0 )
+		AttackAnim = '';
 	Super.AnimEnd(Channel);
 }
 
