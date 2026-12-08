@@ -40,6 +40,14 @@ class Q2Textures extends Object
 #exec TEXTURE IMPORT NAME=Q2IcarusPain FILE=Textures\Q2IcarusPain.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Technician FILE=Textures\Q2Technician.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2TechnicianPain FILE=Textures\Q2TechnicianPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Supertank FILE=Textures\Q2Supertank.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2SupertankPain FILE=Textures\Q2SupertankPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Hornet FILE=Textures\Q2Hornet.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2HornetPain FILE=Textures\Q2HornetPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Jorg FILE=Textures\Q2Jorg.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2JorgPain FILE=Textures\Q2JorgPain.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2Makron FILE=Textures\Q2Makron.bmp GROUP=Skins MIPS=ON
+#exec TEXTURE IMPORT NAME=Q2MakronPain FILE=Textures\Q2MakronPain.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Rocket FILE=Textures\Q2Rocket.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Laser FILE=Textures\Q2Laser.bmp GROUP=Skins MIPS=ON
 #exec TEXTURE IMPORT NAME=Q2Grenade FILE=Textures\Q2Grenade.bmp GROUP=Skins MIPS=ON

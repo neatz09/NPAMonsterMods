@@ -3,7 +3,7 @@ class Q2DamTypeRail extends DamageType
 
 defaultproperties
 {
-	DeathString="%o was railed by a Gladiator."
+	DeathString="%o was railed by a Quake II monster."
 	FemaleSuicide="%o railed herself."
 	MaleSuicide="%o railed himself."
 	bInstantHit=True

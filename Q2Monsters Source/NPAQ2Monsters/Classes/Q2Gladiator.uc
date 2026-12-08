@@ -47,32 +47,10 @@ function Cleave()
 
 function FireRail()
 {
-	local vector Start, Dir, End, HitLocation, HitNormal;
-	local Actor Other;
-	local ShockBeamEffect Beam;
-
 	if ( Controller == None )
 		return;
-
-	Start = Q2Offset(MuzzleOffset);
-	Dir = Normal(RailSpot - Start);
-	End = Start + 10000 * Dir;
-	Other = Trace(HitLocation, HitNormal, End, Start, true);
-	if ( Other == None )
-	{
-		HitLocation = End;
-		HitNormal = -Dir;
-	}
-	else if ( !Other.bWorldGeometry && Other != self )
-		Other.TakeDamage(50, self, HitLocation, 10000 * Dir, class'Q2DamTypeRail');
-
 	PlaySound(FireSound, SLOT_Interact);
-	Beam = Spawn(class'ShockBeamEffect',,, Start, rotator(Dir));
-	if ( Beam != None )
-	{
-		Beam.Instigator = None;   // start the beam at the muzzle, not at the eyes
-		Beam.AimAt(HitLocation, HitNormal);
-	}
+	FireRailAt(Q2Offset(MuzzleOffset), RailSpot, 50);
 }
 
 defaultproperties

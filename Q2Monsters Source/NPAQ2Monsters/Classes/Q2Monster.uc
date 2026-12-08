@@ -23,6 +23,7 @@ var float NextPainTime;
 var vector MuzzleOffset;         // Quake II flash offset (forward, right, up)
 var sound IdleSound, SearchSound;
 var float Q2Center;              // Quake II z of the bounding box centre
+var float BossExplodeDelay;      // bosses: seconds from death to BossExplode
 
 // --- helpers -----------------------------------------------------------------
 
@@ -110,6 +111,90 @@ function SpawnProjectileClass(class<Projectile> ProjClass, vector Start)
 	if ( Controller == None || ProjClass == None )
 		return;
 	Spawn(ProjClass,,, Start, AimFrom(Start));
+}
+
+// monster_fire_railgun: an instant beam from Start through Spot.
+function FireRailAt(vector Start, vector Spot, int Damage)
+{
+	local vector Dir, End, HitLocation, HitNormal;
+	local Actor Other;
+	local ShockBeamEffect Beam;
+
+	Dir = Normal(Spot - Start);
+	End = Start + 10000 * Dir;
+	Other = Trace(HitLocation, HitNormal, End, Start, true);
+	if ( Other == None )
+	{
+		HitLocation = End;
+		HitNormal = -Dir;
+	}
+	else if ( !Other.bWorldGeometry && Other != self )
+		Other.TakeDamage(Damage, self, HitLocation, 10000 * Dir, class'Q2DamTypeRail');
+
+	Beam = Spawn(class'ShockBeamEffect',,, Start, rotator(Dir));
+	if ( Beam != None )
+	{
+		Beam.Instigator = None;   // start the beam at the muzzle, not at the eyes
+		Beam.AimAt(HitLocation, HitNormal);
+	}
+}
+
+// Where the target's eyes are (Quake II aims at origin + viewheight).
+function vector TargetEyes()
+{
+	local Actor T;
+
+	if ( Controller == None || Controller.Target == None )
+		return Location + 1000 * vector(Rotation);
+	T = Controller.Target;
+	if ( Pawn(T) != None )
+		return T.Location + Pawn(T).BaseEyeHeight * vect(0,0,1);
+	return T.Location;
+}
+
+// Fire a projectile from Start straight at the target's eyes (Quake II's
+// boss rockets and BFG do not lead the target).
+function SpawnProjectileAtTarget(class<Projectile> ProjClass, vector Start)
+{
+	if ( Controller == None || ProjClass == None )
+		return;
+	Spawn(ProjClass,,, Start, rotator(TargetEyes() - Start));
+}
+
+// Bosses blow apart (BossExplode) when their death animation ends, after
+// BossExplodeDelay seconds; a timer, since a notify on the last frame of the
+// animation does not fire.
+simulated function PlayDying(class<DamageType> DamageType, vector HitLoc)
+{
+	local Q2BossExploder E;
+
+	Super.PlayDying(DamageType, HitLoc);
+	if ( BossExplodeDelay > 0 && !bGibbed )
+	{
+		E = Spawn(class'Q2BossExploder', self);
+		if ( E != None )
+			E.SetTimer(BossExplodeDelay, false);
+	}
+}
+
+// BossExplode: a string of explosions over the body, then it is gone.
+simulated function BossExplode()
+{
+	local int i;
+	local vector V;
+
+	if ( bHidden )
+		return;
+	for ( i = 0; i < 6; i++ )
+	{
+		V = Location + CollisionRadius * (2 * FRand() - 1) * vect(1,0,0)
+			+ CollisionRadius * (2 * FRand() - 1) * vect(0,1,0)
+			+ CollisionHeight * (2 * FRand() - 1) * vect(0,0,1);
+		Spawn(class'NewExplosionA',,, V);
+	}
+	PlaySound(Sound'NPAQ2Sounds.Q2.Q2RocketExplode', SLOT_Misc, 2.0);
+	bHidden = true;
+	LifeSpan = 0.5;
 }
 
 // fire_hit: melee hit for Damage if the target is still in reach.

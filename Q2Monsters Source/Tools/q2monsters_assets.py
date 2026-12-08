@@ -380,6 +380,104 @@ MODELS = [
                  [('AttackWham', 'attak212', 'Wham'),
                   ('AttackZap', 'attak309', 'Zap')]),
     dict(
+        # box 0..112: centre 56
+        mesh='Q2SupertankMesh', md2='models/monsters/boss1/tris.md2', zshift=-56.0,
+        skins=[('Q2Supertank', 'models/monsters/boss1/skin.pcx'),
+               ('Q2SupertankPain', 'models/monsters/boss1/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand1', 'stand60', 10, ''),
+              ('StillLook', 'stand1', 'stand60', 10, ''),
+              ('WalkF', 'forwrd1', 'forwrd18', 10, ''),
+              ('RunF', 'forwrd1', 'forwrd18', 10, ''),
+              ('AttackChain', 'attaka1', 'attaka6', 10, 'Attack'),
+              ('AttackChainEnd', 'attaka7', 'attaka20', 10, 'Attack'),
+              ('AttackRocket', 'attakb1', 'attakb27', 10, 'Attack')] +
+             hits([('paina1', 'paina4'), ('painb5', 'painb8'), ('painc9', 'painc12'), ('painb5', 'painb8')]) +
+             deaths([('death1', 'death24')] * 4) +
+             [('Jump', 'forwrd1', 'forwrd1', 10, ''),
+              ('Land', 'forwrd2', 'forwrd2', 10, ''),
+              ('Turn', 'left1', 'left5', 10, '')],
+        notifies=[('WalkF', 'forwrd1', 'Tread'), ('RunF', 'forwrd1', 'Tread'),
+                  ('AttackRocket', 'attakb8', 'RocketA'),
+                  ('AttackRocket', 'attakb11', 'RocketB'),
+                  ('AttackRocket', 'attakb14', 'RocketC')] +
+                 [('AttackChain', 'attaka%d' % f, 'FireChain') for f in range(1, 7)]),
+    dict(
+        # box 0..80: centre 40
+        mesh='Q2HornetMesh', md2='models/monsters/boss2/tris.md2', zshift=-40.0,
+        skins=[('Q2Hornet', 'models/monsters/boss2/skin.pcx'),
+               ('Q2HornetPain', 'models/monsters/boss2/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand30', 'stand50', 10, ''),
+              ('StillLook', 'stand1', 'stand29', 10, ''),
+              ('WalkF', 'walk1', 'walk20', 10, ''),
+              ('RunF', 'walk1', 'walk20', 10, ''),
+              ('AttackChainStart', 'attack1', 'attack9', 10, 'Attack'),
+              ('AttackChain', 'attack10', 'attack15', 10, 'Attack'),
+              ('AttackChainEnd', 'attack16', 'attack19', 10, 'Attack'),
+              ('AttackRocket', 'attack20', 'attack40', 10, 'Attack')] +
+             hits([('pain20', 'pain23'), ('pain2', 'pain19'), ('pain20', 'pain23'), ('pain20', 'pain23')]) +
+             deaths([('death2', 'death50')] * 4) +
+             [('Jump', 'walk1', 'walk1', 10, ''),
+              ('Land', 'walk2', 'walk2', 10, ''),
+              ('Turn', 'stand30', 'stand34', 10, '')],
+        notifies=[('AttackRocket', 'attack32', 'FireRockets')] +
+                 [('AttackChain', 'attack%d' % f, 'FireChain') for f in range(10, 15)]),
+    dict(
+        # Jorg and the Makron riding him are two models drawn together in
+        # Quake II; merged here, the Makron on skin slot 1. Box 0..140.
+        mesh='Q2JorgMesh', md2='models/monsters/boss3/jorg/tris.md2', zshift=-70.0,
+        extra=[('models/monsters/boss3/rider/tris.md2',
+                [('Q2Makron', 'models/monsters/boss3/rider/skin.pcx'),
+                 ('Q2MakronPain', 'models/monsters/boss3/rider/pain.pcx')])],
+        skins=[('Q2Jorg', 'models/monsters/boss3/jorg/skin.pcx'),
+               ('Q2JorgPain', 'models/monsters/boss3/jorg/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand01', 'stand33', 10, ''),
+              ('StillLook', 'stand01', 'stand33', 10, ''),
+              ('WalkF', 'walk06', 'walk19', 10, ''),
+              ('RunF', 'walk06', 'walk19', 10, ''),
+              ('AttackChainStart', 'attak101', 'attak108', 10, 'Attack'),
+              ('AttackChain', 'attak109', 'attak114', 10, 'Attack'),
+              ('AttackChainEnd', 'attak115', 'attak118', 10, 'Attack'),
+              ('AttackBFG', 'attak201', 'attak213', 10, 'Attack')] +
+             hits([('pain101', 'pain103'), ('pain201', 'pain203'), ('pain101', 'pain103'), ('pain201', 'pain203')]) +
+             deaths([('death01', 'death50')] * 4) +
+             [('Jump', 'walk06', 'walk06', 10, ''),
+              ('Land', 'walk07', 'walk07', 10, ''),
+              ('Turn', 'stand01', 'stand05', 10, '')],
+        notifies=[('WalkF', 'walk06', 'StepLeft'), ('WalkF', 'walk13', 'StepRight'),
+                  ('RunF', 'walk06', 'StepLeft'), ('RunF', 'walk13', 'StepRight'),
+                  ('AttackBFG', 'attak207', 'FireBFG')] +
+                 [('AttackChain', 'attak1%02d' % f, 'FireChain') for f in range(9, 15)]),
+    dict(
+        # box 0..90: centre 45
+        mesh='Q2MakronMesh', md2='models/monsters/boss3/rider/tris.md2', zshift=-45.0,
+        skins=[('Q2Makron', 'models/monsters/boss3/rider/skin.pcx'),
+               ('Q2MakronPain', 'models/monsters/boss3/rider/pain.pcx')],
+        seqs=[('Idle_Rest', 'stand201', 'stand260', 10, ''),
+              ('StillLook', 'stand201', 'stand260', 10, ''),
+              ('WalkF', 'walk204', 'walk213', 10, ''),
+              ('RunF', 'walk204', 'walk213', 10, ''),
+              ('Sight', 'active01', 'active13', 10, 'Attack'),
+              ('AttackBFG', 'attak301', 'attak308', 10, 'Attack'),
+              ('AttackHyper', 'attak401', 'attak426', 10, 'Attack'),
+              ('AttackRail', 'attak501', 'attak516', 10, 'Attack'),
+              ('Taunt', 'pain601', 'pain627', 10, '')] +
+             hits([('pain401', 'pain404'), ('pain501', 'pain504'), ('pain401', 'pain404'), ('pain501', 'pain504')]) +
+             deaths([('death201', 'death295')] * 4) +
+             [('Jump', 'walk204', 'walk204', 10, ''),
+              ('Land', 'walk205', 'walk205', 10, ''),
+              ('Turn', 'stand201', 'stand205', 10, '')],
+        notifies=[('WalkF', 'walk204', 'StepLeft'), ('WalkF', 'walk208', 'StepRight'),
+                  ('RunF', 'walk204', 'StepLeft'), ('RunF', 'walk208', 'StepRight'),
+                  ('AttackBFG', 'attak304', 'FireBFG'),
+                  ('AttackRail', 'attak501', 'PreRail'),
+                  ('AttackRail', 'attak508', 'SaveLoc'),
+                  ('AttackRail', 'attak509', 'FireRail'),
+                  ('Taunt', 'pain616', 'Popup'),
+                  ('Taunt', 'pain624', 'TauntVoice')] +
+                 [('Death' + d, 'death291', 'DeathHit') for d in 'FBLR'] +
+                 [('Death' + d, 'death293', 'BrainSplorch') for d in 'FBLR'] +
+                 [('AttackHyper', 'attak4%02d' % f, 'FireHyper') for f in range(5, 22)]),
+    dict(
         mesh='Q2RocketMesh', md2='models/objects/rocket/tris.md2', zshift=0.0,
         skins=[('Q2Rocket', 'models/objects/rocket/skin.pcx')],
         seqs=[('Still', None, None, 10, '')], notifies=[]),
@@ -541,6 +639,50 @@ SOUNDS = [
     ('Q2TechnicianBlaster', 'sound/floater/fltatck1.wav'),
     ('Q2TechnicianWham', 'sound/floater/fltatck2.wav'),
     ('Q2TechnicianZap', 'sound/floater/fltatck3.wav'),
+    ('Q2SupertankSearch1', 'sound/bosstank/btkunqv1.wav'),
+    ('Q2SupertankSearch2', 'sound/bosstank/btkunqv2.wav'),
+    ('Q2SupertankPain1', 'sound/bosstank/btkpain1.wav'),
+    ('Q2SupertankPain2', 'sound/bosstank/btkpain2.wav'),
+    ('Q2SupertankPain3', 'sound/bosstank/btkpain3.wav'),
+    ('Q2SupertankDeath', 'sound/bosstank/btkdeth1.wav'),
+    ('Q2SupertankTread', 'sound/bosstank/btkengn1.wav'),
+    ('Q2HornetSearch', 'sound/bosshovr/bhvunqv1.wav'),
+    ('Q2HornetPain1', 'sound/bosshovr/bhvpain1.wav'),
+    ('Q2HornetPain2', 'sound/bosshovr/bhvpain2.wav'),
+    ('Q2HornetPain3', 'sound/bosshovr/bhvpain3.wav'),
+    ('Q2HornetDeath', 'sound/bosshovr/bhvdeth1.wav'),
+    ('Q2HornetEngine', 'sound/bosshovr/bhvengn1.wav'),
+    ('Q2JorgIdle', 'sound/boss3/bs3idle1.wav'),
+    ('Q2JorgSearch1', 'sound/boss3/bs3srch1.wav'),
+    ('Q2JorgSearch2', 'sound/boss3/bs3srch2.wav'),
+    ('Q2JorgSearch3', 'sound/boss3/bs3srch3.wav'),
+    ('Q2JorgPain1', 'sound/boss3/bs3pain1.wav'),
+    ('Q2JorgPain2', 'sound/boss3/bs3pain2.wav'),
+    ('Q2JorgPain3', 'sound/boss3/bs3pain3.wav'),
+    ('Q2JorgDeath', 'sound/boss3/bs3deth1.wav'),
+    ('Q2JorgAttack1', 'sound/boss3/bs3atck1.wav'),
+    ('Q2JorgAttack2', 'sound/boss3/bs3atck2.wav'),
+    ('Q2JorgGunLoop', 'sound/boss3/w_loop.wav'),
+    ('Q2JorgFire', 'sound/boss3/xfire.wav'),
+    ('Q2JorgStep1', 'sound/boss3/step1.wav'),
+    ('Q2JorgStep2', 'sound/boss3/step2.wav'),
+    ('Q2MakronPain1', 'sound/makron/pain1.wav'),
+    ('Q2MakronPain2', 'sound/makron/pain2.wav'),
+    ('Q2MakronPain3', 'sound/makron/pain3.wav'),
+    ('Q2MakronDeath', 'sound/makron/death.wav'),
+    ('Q2MakronStep1', 'sound/makron/step1.wav'),
+    ('Q2MakronStep2', 'sound/makron/step2.wav'),
+    ('Q2MakronBFG', 'sound/makron/bfg_fire.wav'),
+    ('Q2MakronBlaster', 'sound/makron/blaster.wav'),
+    ('Q2MakronBrain', 'sound/makron/brain1.wav'),
+    ('Q2MakronPreRail', 'sound/makron/rail_up.wav'),
+    ('Q2MakronPopup', 'sound/makron/popup.wav'),
+    ('Q2MakronTaunt1', 'sound/makron/voice4.wav'),
+    ('Q2MakronTaunt2', 'sound/makron/voice3.wav'),
+    ('Q2MakronTaunt3', 'sound/makron/voice.wav'),
+    ('Q2MakronHit', 'sound/makron/bhit.wav'),
+    ('Q2BFGFly', 'sound/weapons/bfg__l1a.wav'),
+    ('Q2BFGExplode', 'sound/weapons/bfg__x1b.wav'),
     ('Q2RocketFly', 'sound/weapons/rockfly.wav'),
     ('Q2RocketExplode', 'sound/weapons/rocklx1a.wav'),
     ('Q2LaserFly', 'sound/misc/lasfly.wav'),
@@ -664,12 +806,34 @@ def pack_vert(x, y, z):
             ((int(round(z * 4.0)) & 0x3FF) << 22))
 
 
-def write_3d(base, sw, sh, st, tris, frames, zshift):
+def merge_md2(parts):
+    """Join models drawn together in Quake II (Jorg and his rider) into one.
+
+    parts: read_md2() results; the first decides the frames, and every other
+    part supplies its frames of the same names. Triangles keep the index of
+    their part, used as their texture number (skin slot).
+    """
+    sw, sh, st, tris, frames = parts[0]
+    names = [n for n, _ in frames]
+    out_tris = [(t, 0, sw, sh, st) for t in tris]
+    verts = [list(vs) for _, vs in frames]
+    for k, (psw, psh, pst, ptris, pframes) in enumerate(parts[1:], 1):
+        base = len(verts[0])
+        byname = dict(pframes)
+        for i, n in enumerate(names):
+            verts[i] += byname[n]
+        out_tris += [((a + base, b + base, c + base, t0, t1, t2), k, psw, psh, pst)
+                     for a, b, c, t0, t1, t2 in ptris]
+    return out_tris, list(zip(names, verts))
+
+
+def write_3d(base, tris, frames, zshift):
+    """tris: (md2 triangle, texture number, skin width, skin height, st)."""
     nverts = len(frames[0][1])
     # _d.3d: header + one 16-byte poly per triangle
     d = bytearray(struct.pack('<HHHH', len(tris), nverts, 0, 0))
     d += bytes(40)
-    for v0, v1, v2, t0, t1, t2 in tris:
+    for (v0, v1, v2, t0, t1, t2), texnum, sw, sh, st in tris:
         uv = []
         for t in (t0, t1, t2):
             s, tt = st[t]
@@ -681,7 +845,7 @@ def write_3d(base, sw, sh, st, tris, frames, zshift):
         d += struct.pack('<3H', v0, v1, v2)
         d += struct.pack('<bb', 0, 0)
         d += bytes(uv)
-        d += struct.pack('<bb', 0, 0)
+        d += struct.pack('<bb', texnum, 0)
     with open(base + '_d.3d', 'wb') as f:
         f.write(d)
     # _a.3d: frame count, frame size, then packed vertices for every frame
@@ -729,9 +893,11 @@ def main():
                 'Shipped as Animations\\%s.ukx. Built after %s, whose skins the' % (MODEL_PACKAGE, TEXTURE_PACKAGE),
                 'meshes take as their default texture.')
 
+    written = set()                 # skins shared by more than one mesh
     for m in MODELS:
-        sw, sh, st, tris, frames = read_md2(pak.read(m['md2']))
-        write_3d(os.path.join(mdl, 'Models', m['mesh']), sw, sh, st, tris, frames, m['zshift'])
+        parts = [read_md2(pak.read(p)) for p in [m['md2']] + [e for e, _ in m.get('extra', [])]]
+        tris, frames = merge_md2(parts)
+        write_3d(os.path.join(mdl, 'Models', m['mesh']), tris, frames, m['zshift'])
         index = {name: i for i, (name, _) in enumerate(frames)}
         mesh = m['mesh']
 
@@ -752,10 +918,22 @@ def main():
             uc.append(line)
         uc.append('#exec MESHMAP SCALE MESHMAP=%s X=%g Y=%g Z=%g' % (mesh, 0.125 * WORLD_SCALE, 0.125 * WORLD_SCALE, 0.25 * WORLD_SCALE))
         for name, pcx in m['skins']:
+            if name in written:
+                continue
             w, h, rows, pal = read_pcx(pak.read(pcx))
             write_bmp(os.path.join(tex, 'Textures', name + '.bmp'), w, h, rows, pal)
             tu.append('#exec TEXTURE IMPORT NAME=%s FILE=Textures\\%s.bmp GROUP=Skins MIPS=ON' % (name, name))
+            written.add(name)
         uc.append('#exec MESHMAP SETTEXTURE MESHMAP=%s NUM=0 TEXTURE=%s' % (mesh, m['skins'][0][0]))
+        for num, (_, eskins) in enumerate(m.get('extra', []), 1):
+            for name, pcx in eskins:
+                if name in written:
+                    continue
+                w, h, rows, pal = read_pcx(pak.read(pcx))
+                write_bmp(os.path.join(tex, 'Textures', name + '.bmp'), w, h, rows, pal)
+                tu.append('#exec TEXTURE IMPORT NAME=%s FILE=Textures\\%s.bmp GROUP=Skins MIPS=ON' % (name, name))
+                written.add(name)
+            uc.append('#exec MESHMAP SETTEXTURE MESHMAP=%s NUM=%d TEXTURE=%s' % (mesh, num, eskins[0][0]))
         for seq, frame, func in m['notifies']:
             start, count = seqstart[seq]
             t = (index[frame] - start) / float(count)
