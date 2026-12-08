@@ -25,6 +25,10 @@ var sound IdleSound, SearchSound;
 var float Q2Center;              // Quake II z of the bounding box centre
 var float BossExplodeDelay;      // bosses: seconds from death to BossExplode
 var name AttackAnim;             // the attack animation now playing
+var int PowerArmor;              // power armor cells (mission-pack monsters)
+var bool bPowerScreen;           // a power screen (front only) rather than a shield
+var array<Pawn> Minions;         // monsters this one has called in
+var int MaxMinions;              // how many of them may be alive at once
 
 // --- helpers -----------------------------------------------------------------
 
@@ -196,6 +200,103 @@ simulated function BossExplode()
 	PlaySound(Sound'NPAQ2Sounds.Q2.Q2RocketExplode', SLOT_Misc, 2.0);
 	bHidden = true;
 	LifeSpan = 0.5;
+}
+
+// Fire ProjClass at the target with the given damage and speed (the Quake II
+// monster_fire_* calls pass both).
+function Projectile FireBolt(class<Projectile> ProjClass, vector Start, float Damage, float Speed)
+{
+	local Projectile P;
+
+	if ( Controller == None || ProjClass == None )
+		return None;
+	P = Spawn(ProjClass,,, Start, AimFrom(Start));
+	if ( P != None )
+	{
+		P.Damage = Damage;
+		P.Speed = Speed;
+		P.MaxSpeed = Speed;
+		P.Velocity = Speed * vector(P.Rotation);
+	}
+	return P;
+}
+
+// --- power armor -------------------------------------------------------------
+
+// CheckPowerArmor: a power shield takes two thirds of the damage, two points
+// a cell; a power screen a third, a point a cell, and only from the front.
+function int PowerArmorSave(int Damage, vector HitLocation)
+{
+	local int Save, PerCell;
+	local vector Dir;
+
+	if ( bPowerScreen )
+	{
+		Dir = HitLocation - Location;
+		Dir.Z = 0;
+		if ( (Normal(Dir) dot vector(Rotation)) <= 0.3 )
+			return 0;
+		PerCell = 1;
+		Damage = Damage / 3;
+	}
+	else
+	{
+		PerCell = 2;
+		Damage = 2 * Damage / 3;
+	}
+	Save = Min(PowerArmor * PerCell, Damage);
+	if ( Save <= 0 )
+		return 0;
+	PowerArmor = Max(0, PowerArmor - Max(1, Save / PerCell));
+	if ( EffectIsRelevant(HitLocation, false) )
+		Spawn(class'LinkProjSparks',,, HitLocation, rotator(HitLocation - Location));
+	return Save;
+}
+
+function TakeDamage(int Damage, Pawn InstigatedBy, vector HitLocation, vector Momentum, class<DamageType> DamageType)
+{
+	if ( PowerArmor > 0 && Health > 0 && Damage > 0 )
+		Damage -= PowerArmorSave(Damage, HitLocation);
+	Super.TakeDamage(Damage, InstigatedBy, HitLocation, Momentum, DamageType);
+}
+
+// --- minions -----------------------------------------------------------------
+
+function int MinionSlotsLeft()
+{
+	local int i;
+
+	for ( i = Minions.Length - 1; i >= 0; i-- )
+		if ( Minions[i] == None || Minions[i].bDeleteMe || Minions[i].Health <= 0 )
+			Minions.Remove(i, 1);
+	return MaxMinions - Minions.Length;
+}
+
+// Call in a monster at Spot (or close to it) and set it on our enemy.
+function Monster SpawnMinion(class<Monster> MinionClass, vector Spot)
+{
+	local Monster M;
+	local int i;
+	local rotator R;
+
+	if ( MinionClass == None || MinionSlotsLeft() <= 0 )
+		return None;
+	R = Rotation;
+	R.Pitch = 0;
+	for ( i = 0; i < 4 && M == None; i++ )
+		M = Spawn(MinionClass,,, Spot + 40 * i * vect(0,0,1), R);
+	if ( M == None )
+		return None;
+	Minions[Minions.Length] = M;
+	// Invasion counts down every monster killed
+	if ( Invasion(Level.Game) != None )
+		Invasion(Level.Game).NumMonsters++;
+	if ( Controller != None && Controller.Enemy != None && MonsterController(M.Controller) != None )
+		MonsterController(M.Controller).SetEnemy(Controller.Enemy, true);
+	if ( EffectIsRelevant(M.Location, false) )
+		Spawn(class'xEffects.TransEffectRed',,, M.Location);
+	M.PlaySound(Sound'NPAQ2Sounds.Q2.Q2MonsterSpawn', SLOT_Misc, 1.5);
+	return M;
 }
 
 // fire_hit: melee hit for Damage if the target is still in reach.

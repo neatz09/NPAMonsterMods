@@ -7,6 +7,7 @@ class Q2Supertank extends Q2Monster;
 
 var vector RocketOffsets[3];
 var sound TreadSound;
+var class<Projectile> RocketClass;
 
 function RangedAttack(Actor A)
 {
@@ -41,7 +42,7 @@ function FireRocket(int i)
 	if ( Controller == None )
 		return;
 	PlaySound(FireSound, SLOT_Interact);
-	SpawnProjectileAtTarget(class'Q2Rocket', Q2Offset(RocketOffsets[i]));
+	SpawnProjectileAtTarget(RocketClass, Q2Offset(RocketOffsets[i]));
 }
 
 // animation notifies
@@ -71,6 +72,7 @@ defaultproperties
 	Q2Center=56.000000
 	BossExplodeDelay=2.400000
 	FireSound=Sound'NPAQ2Sounds.Q2.Q2TankRocket'
+	RocketClass=Class'NPAQ2Monsters.Q2Rocket'
 	TreadSound=Sound'NPAQ2Sounds.Q2.Q2SupertankTread'
 	AmmunitionClass=Class'NPAQ2Monsters.Q2RocketAmmo'
 	bMeleeFighter=False
