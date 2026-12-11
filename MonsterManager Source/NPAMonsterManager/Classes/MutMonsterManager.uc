@@ -295,6 +295,9 @@ function float CalculateScore(float maxf, float minf, int maxa, int mina, float 
   local float pointsrange;
 
   changerange = Abs(maxf - minf);
+  // A fixed factor uses the same lower award as the low end of a range.
+  if (changerange == 0.0)
+    return Min(maxa, mina);
   changepct = (newval + (0 - minf)) / changerange;
   pointsrange = Abs(maxa - mina);
   tmpscorechange = changepct*pointsrange;
@@ -419,6 +422,8 @@ function Monster_Override(Actor Other)
                     Monster(Other).DamageScaling = class'MMMonsterOverride'.default.MonsterOverrides[i].Damage;
 
                   AllowRandom.score=class'MMMonsterOverride'.default.MonsterOverrides[i].ScoreRand;
+                  if( ApplyOverride(class'MMMonsterOverride'.default.MonsterOverrides[i].Score,class'MMMonsterOverride'.default.MonsterOverrides[i].ScoreApply) )
+                    Change_Otheri( Monster(Other).ScoringValue, class'MMMonsterOverride'.default.MonsterOverrides[i].Score, class'MMMonsterOverride'.default.MonsterOverrides[i].ScoreApply);
                 }
             }
           else
@@ -608,7 +613,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
           if( AllowRandom.score && class'MMRandomConfig'.default.ScoreRandomized && class'MMRandomConfig'.default.ScoreChangeProbability >= frand() )
             scorechange = CalculateChange(class'MMRandomConfig'.default.ScoreChangeMaxFct,class'MMRandomConfig'.default.ScoreChangeMinFct);
 
-          if( (class'MMRandomConfig'.default.ScoreCalculated || class'MMRandomConfig'.default.ScoreRandomized) && scorechange > 0 )
+          if( AllowRandom.score && (class'MMRandomConfig'.default.ScoreCalculated || class'MMRandomConfig'.default.ScoreRandomized) && scorechange > 0 )
             if( class'MMRandomConfig'.default.ScoreAdditive )
               Monster(Other).ScoringValue += scorechange;
             else
