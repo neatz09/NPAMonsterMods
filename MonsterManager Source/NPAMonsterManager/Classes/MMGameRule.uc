@@ -7,6 +7,7 @@ function ScoreKill(Controller Killer, Controller Killed)
     local MMInvasion Game;
     local Monster Victim;
     local float KillScore;
+    local bool bCombineAdrenaline;
 
     Game = MMInvasion(Level.Game);
     if (Killed != None)
@@ -31,7 +32,14 @@ function ScoreKill(Controller Killer, Controller Killed)
                 Killer.PlayerReplicationInfo.Score += KillScore;
                 if (Killer.PlayerReplicationInfo.Team != None)
                     Killer.PlayerReplicationInfo.Team.Score += KillScore;
-                Killer.AwardAdrenaline(KillScore);
+
+                // A reduced reward must reach the native award without first
+                // clamping the negative adjustment to zero.
+                bCombineAdrenaline = KillScore < 0 && Invasion(Level.Game) != None
+                    && Killer.bIsPlayer && MonsterController(Killer) == None
+                    && Killer != Killed && !Killed.bIsPlayer;
+                if (!bCombineAdrenaline)
+                    Killer.AwardAdrenaline(KillScore);
             }
         }
         if (class'MutMonsterManager'.default.bDebugLog)
@@ -39,6 +47,11 @@ function ScoreKill(Controller Killer, Controller Killed)
     }
 
     Super.ScoreKill(Killer, Killed);
+
+    // Stock Invasion now adds its class-default award and clamps the sum.
+    // This runs after the other rules so they see the original balance.
+    if (bCombineAdrenaline && Killer != None && Killer.bAdrenalineEnabled)
+        Killer.Adrenaline += KillScore;
 }
 
 defaultproperties
