@@ -736,40 +736,39 @@ function Killed( Controller Killer, Controller Killed, Pawn KilledPawn, class<Da
   	  }
 }
 
-function AddMonster(int newmonsters)
+function AddMonster(int NewMonsters)
 {
-	local NavigationPoint StartSpot;
-	local Pawn NewMonster;
-	local class<Monster> NewMonsterClass;
-    local int retrycount,retrymax,monstercount;
+    local NavigationPoint StartSpot;
+    local Pawn NewMonster;
+    local class<Monster> NewMonsterClass;
+    local int RetryCount, RetryMax, MonsterCount;
 
-    retrymax = newmonsters*3;
-    retrycount = 0;
-    monstercount = 0;
+    RetryMax = NewMonsters * 3;
+    while (RetryCount < RetryMax && MonsterCount < NewMonsters)
+    {
+        RetryCount++;
+        StartSpot = FindPlayerStart(None, 1);
+        if (StartSpot == None)
+            continue;
 
-    while( retrycount<retrymax && monstercount < newmonsters )
-      {
-        StartSpot = FindPlayerStart(None,1);
-        retrycount++;
-        if( StartSpot != none )
-          {
-  	        NewMonsterClass = WaveMonsterClass[Rand(WaveNumClasses)].MonsterClass;
-            if (NewMonsterClass != none )
-              {
-   	            NewMonster = Spawn(NewMonsterClass,,,StartSpot.Location+(NewMonsterClass.Default.CollisionHeight - StartSpot.CollisionHeight) * vect(0,0,1),StartSpot.Rotation);
-	            if ( NewMonster ==  None )
-		          NewMonster = Spawn(FallBackMonster,,,StartSpot.Location+(class'SkaarjPack.EliteKrall'.Default.CollisionHeight - StartSpot.CollisionHeight) * vect(0,0,1),StartSpot.Rotation);
-	            if ( NewMonster != None )
-    	          {
-    	            if(NewMonster.HealthMax < NewMonster.Health)
-    	              NewMonster.HealthMax = NewMonster.Health;
-    	            NumMonsters++;
-                    MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
-    	            monstercount++;
-    	          }
-  	          }
-          }
-      }
+        NewMonster = None;
+        NewMonsterClass = None;
+        if (WaveNumClasses > 0)
+            NewMonsterClass = WaveMonsterClass[Rand(WaveNumClasses)].MonsterClass;
+        if (NewMonsterClass != None)
+            NewMonster = Spawn(NewMonsterClass,,, StartSpot.Location + (NewMonsterClass.Default.CollisionHeight - StartSpot.CollisionHeight) * vect(0,0,1), StartSpot.Rotation);
+        if (NewMonster == None && FallbackMonster != None)
+            NewMonster = Spawn(FallbackMonster,,, StartSpot.Location + (FallbackMonster.Default.CollisionHeight - StartSpot.CollisionHeight) * vect(0,0,1), StartSpot.Rotation);
+
+        if (NewMonster != None)
+        {
+            if (NewMonster.HealthMax < NewMonster.Health)
+                NewMonster.HealthMax = NewMonster.Health;
+            NumMonsters++;
+            MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
+            MonsterCount++;
+        }
+    }
 }
 
 function SetMaxMonsters()
@@ -781,56 +780,66 @@ function SetMaxMonsters()
 
 function SetupWave()
 {
-  local int i,j,found;
-  WaveNumClasses = 0;
-  found = 0;
-  WaveEndTime = Level.TimeSeconds + Waves[WaveNum].WaveDuration;
-  AdjustedDifficulty = Waves[WaveNum].WaveDifficulty;
+    local int i, j, Weight;
+    local bool bHasConfiguredRoster;
+    local class<Monster> MonsterClass;
 
-  PlayerCount = NumPlayers+NumBots;
-  SetMaxMonsters();
+    WaveEndTime = Level.TimeSeconds + Waves[WaveNum].WaveDuration;
+    AdjustedDifficulty = Waves[WaveNum].WaveDifficulty;
+    PlayerCount = NumPlayers + NumBots;
+    SetMaxMonsters();
 
-  WaveMonsterClass.Remove(0,WaveMonsterClass.Length);
-  FallbackMonster = None;
-
-  if( class'MMExtremeWaveConfig'.default.ExtremeWaveMonster.Length > 0 )
+    WaveMonsterClass.Remove(0, WaveMonsterClass.Length);
+    FallbackMonster = None;
+    for (i = 0; i < class'MMExtremeWaveConfig'.default.ExtremeWaveMonster.Length; i++)
     {
-      for( i=0; i<class'MMExtremeWaveConfig'.default.ExtremeWaveMonster.Length; i++ )
-        if( class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].WaveNum == WaveNum )
-          {
-            if( class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].Weight == -1 ) //fallback!
-              FallbackMonster = class<Monster>(DynamicLoadObject(class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].MonsterClass, class'Class'));
-            else
-              {
-                found++;
-                for( j=0; j<class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].Weight; j++ )//adds a new chance for each weight
-                  {
-                    WaveNumClasses++;
-                    WaveMonsterClass.Insert(0,1);
-                    WaveMonsterClass[0].MonsterClass=class<Monster>(DynamicLoadObject(class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].MonsterClass,class'class'));
-                  }
-              }
-          }
+        if (class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].WaveNum != WaveNum)
+            continue;
+
+        Weight = class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].Weight;
+        if (Weight == -1)
+        {
+            FallbackMonster = class<Monster>(DynamicLoadObject(class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].MonsterClass, class'Class'));
+            continue;
+        }
+
+        // An explicitly configured wave uses its fallback if its roster resolves to no monsters.
+        bHasConfiguredRoster = true;
+        if (Weight <= 0)
+            continue;
+        MonsterClass = class<Monster>(DynamicLoadObject(class'MMExtremeWaveConfig'.default.ExtremeWaveMonster[i].MonsterClass, class'Class'));
+        if (MonsterClass == None)
+            continue;
+
+        for (j = 0; j < Weight; j++)
+        {
+            WaveMonsterClass.Insert(0, 1);
+            WaveMonsterClass[0].MonsterClass = MonsterClass;
+        }
     }
 
-  if (found == 0) // Add all available monsters and let the system randomize it!
+    if (!bHasConfiguredRoster)
     {
-      for( i=0; i<class'MMMonsters'.default.MonsterTable.Length; i++ )
-        if( class'MMMonsters'.default.MonsterTable[i].bUseMonster )
-          {
+        for (i = 0; i < class'MMMonsters'.default.MonsterTable.Length; i++)
+        {
+            if (!class'MMMonsters'.default.MonsterTable[i].bUseMonster)
+                continue;
+            MonsterClass = class<Monster>(DynamicLoadObject(class'MMMonsters'.default.MonsterTable[i].MonsterClassName, class'Class'));
+            if (MonsterClass == None)
+                continue;
+
             if (FallbackMonster == None)
-              FallbackMonster = class<Monster>(DynamicLoadObject(class'MMMonsters'.default.MonsterTable[i].MonsterClassName, class'Class'));;
-            WaveNumClasses++;
-            WaveMonsterClass.Insert(0,1);
-            WaveMonsterClass[0].MonsterClass=class<Monster>(DynamicLoadObject(class'MMMonsters'.default.MonsterTable[i].MonsterClassName,class'class'));
-          }
+                FallbackMonster = MonsterClass;
+            WaveMonsterClass.Insert(0, 1);
+            WaveMonsterClass[0].MonsterClass = MonsterClass;
+        }
     }
 
-  if (FallbackMonster == None)
-    FallbackMonster = class<Monster>(DynamicLoadObject(class'MMExtremeWaveConfig'.default.FallbackMonsterClass, class'Class'));;
-  if (FallbackMonster == None)
-    FallbackMonster = class<Monster>(DynamicLoadObject(FallbackMonsterClass, class'Class'));;
-
+    WaveNumClasses = WaveMonsterClass.Length;
+    if (FallbackMonster == None)
+        FallbackMonster = class<Monster>(DynamicLoadObject(class'MMExtremeWaveConfig'.default.FallbackMonsterClass, class'Class'));
+    if (FallbackMonster == None)
+        FallbackMonster = class<Monster>(DynamicLoadObject(FallbackMonsterClass, class'Class'));
 }
 
 function PlayEndOfMatchMessage()
