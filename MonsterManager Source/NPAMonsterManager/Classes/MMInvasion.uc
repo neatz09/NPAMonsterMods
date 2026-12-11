@@ -662,21 +662,49 @@ function int ReduceDamage( int Damage, pawn injured, pawn instigatedBy, vector H
 	return result;
 }
 
+// The HUD also recognizes summons that retain an ordinary monster controller.
+// Snapshot markers once per recount so a conversion is visible on the next timer.
+function GetFriendlyPawns(out array<Pawn> Friendlies)
+{
+    local FriendlyMonsterIdentify Marker;
+
+    foreach DynamicActors(class'FriendlyMonsterIdentify', Marker)
+        if (!Marker.bDeleteMe && Marker.MyOwner != None)
+            Friendlies[Friendlies.Length] = Marker.MyOwner;
+}
+
+function bool IsWaveFriendly(Controller C, Pawn P, out array<Pawn> Friendlies)
+{
+    local int i;
+
+    if (C != None && C.IsA('FriendlyMonsterController'))
+        return true;
+    for (i = 0; i < Friendlies.Length; i++)
+        if (Friendlies[i] == P)
+            return true;
+    return false;
+}
+
 function Killed( Controller Killer, Controller Killed, Pawn KilledPawn, class<DamageType> damageType )
 {
 	local TeamPlayerReplicationInfo TPRI;
+    local array<Pawn> Friendlies;
 
-	if ( Killed != none && (MonsterController(Killed) != None) || (Monster(KilledPawn) != None) )
-	{
-		NumMonsters--;
-        MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
-		if ( (Killer != None) && Killer.bIsPlayer )
-		{
-			TPRI = TeamPlayerReplicationInfo(Killer.PlayerReplicationInfo);
-			if ( TPRI != None )
-				TPRI.AddWeaponKill(DamageType);
-		}
-	}
+    if (MonsterController(Killed) != None || Monster(KilledPawn) != None)
+    {
+        GetFriendlyPawns(Friendlies);
+        if (!IsWaveFriendly(Killed, KilledPawn, Friendlies))
+        {
+            NumMonsters = Max(0, NumMonsters - 1);
+            MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
+            if (Killer != None && Killer.bIsPlayer)
+            {
+                TPRI = TeamPlayerReplicationInfo(Killer.PlayerReplicationInfo);
+                if (TPRI != None)
+                    TPRI.AddWeaponKill(DamageType);
+            }
+        }
+    }
 
 	LastKilledMonsterClass = class<Monster>(KilledPawn.class);
 	Super.Killed(Killer,Killed,KilledPawn,DamageType);
@@ -848,7 +876,6 @@ function float RatePlayerStart(NavigationPoint N, byte Team, Controller Player)
 function bool CanRetireIntermissionMonster(Controller C)
 {
     local Monster M;
-    local FriendlyMonsterIdentify Friendly;
 
     M = Monster(C.Pawn);
     if (M == None || C.Class != class'MonsterController'
@@ -858,14 +885,41 @@ function bool CanRetireIntermissionMonster(Controller C)
         || M.Health <= 0 || M.bDeleteMe)
         return false;
 
-    if (Level.TimeSeconds - FMax(M.SpawnTime, C.LastSeenTime) <= 60 || M.PlayerCanSeeMe())
-        return false;
+    return Level.TimeSeconds - FMax(M.SpawnTime, C.LastSeenTime) > 60 && !M.PlayerCanSeeMe();
+}
 
-    foreach DynamicActors(class'FriendlyMonsterIdentify', Friendly)
-        if (Friendly.MyOwner == M)
-            return false;
+// Count and select at most one timeout candidate from the same hostile set.
+// Disposal happens after the walk because it can unlink the pawn's controller.
+function Monster RecountWaveMonsters()
+{
+    local Controller C;
+    local Monster M, StuckMonster;
+    local array<Pawn> Friendlies;
+    local int MonstersFound;
+    local bool bCheckTimeout;
 
-    return true;
+    GetFriendlyPawns(Friendlies);
+    bCheckTimeout = WaveEndTime > 0 && Level.TimeSeconds > WaveEndTime + 120;
+    for (C = Level.ControllerList; C != None; C = C.NextController)
+    {
+        M = Monster(C.Pawn);
+        if (M == None || IsWaveFriendly(C, M, Friendlies))
+            continue;
+        MonstersFound++;
+        if (!bCheckTimeout || StuckMonster != None)
+            continue;
+
+        if (bWaveInProgress)
+        {
+            if (MonsterController(C) != None && Level.TimeSeconds - C.LastSeenTime > 60 && !M.PlayerCanSeeMe())
+                StuckMonster = M;
+        }
+        else if (CanRetireIntermissionMonster(C))
+            StuckMonster = M;
+    }
+    NumMonsters = MonstersFound;
+    MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
+    return StuckMonster;
 }
 
 State MatchInProgress
@@ -875,7 +929,6 @@ State MatchInProgress
 		local Controller C;
 		local bool bOneMessage;
 		local Bot B;
-        local int MonstersFound;
         local Monster StuckMonster;
 
 		Super.Timer();
@@ -885,25 +938,12 @@ State MatchInProgress
 
 			if ( (Level.TimeSeconds > WaveEndTime) )
 			  {
-                MonstersFound = 0;
-                for( C = Level.ControllerList; C != None; C = C.NextController )
-                  if( Monster(c.Pawn) != none && !c.IsA('FriendlyMonsterController') )
-                    MonstersFound++;
-                if( MonstersFound != NumMonsters )
-                  NumMonsters = MonstersFound;
-                MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
-
-                if ( Level.TimeSeconds > WaveEndTime + 120 && NumMonsters > 0 )
-				  {
-
-					for ( C = Level.ControllerList; C != None; C = C.NextController )
-						if ( (MonsterController(C) != None) && (Level.TimeSeconds - MonsterController(C).LastSeenTime > 60)
-							&& !MonsterController(C).Pawn.PlayerCanSeeMe() )
-						{
-							C.Pawn.KilledBy( C.Pawn );
-							return;
-						}
-				  }
+                StuckMonster = RecountWaveMonsters();
+                if (StuckMonster != None)
+                {
+                    StuckMonster.KilledBy(StuckMonster);
+                    return;
+                }
 
                 if ( NumMonsters <= 0 )
 				{
@@ -928,22 +968,11 @@ State MatchInProgress
 		}
 		else
 		{
-            // The wave number has already advanced. Hold this countdown while hostiles remain.
-            for (C = Level.ControllerList; C != None; C = C.NextController)
-            {
-                if (Monster(C.Pawn) == None || C.IsA('FriendlyMonsterController'))
-                    continue;
-                MonstersFound++;
-                if (StuckMonster == None && WaveEndTime > 0 && Level.TimeSeconds > WaveEndTime + 120
-                    && CanRetireIntermissionMonster(C))
-                    StuckMonster = Monster(C.Pawn);
-            }
-            NumMonsters = MonstersFound;
-            MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
+            // A later change in ownership can pause or resume this same countdown.
+            StuckMonster = RecountWaveMonsters();
             if (NumMonsters > 0)
             {
-                // Destroy outside the controller walk. The next recount observes the result.
-                // Bypass scored death and loot hooks for this cleanup.
+                // Bypass scored death and loot hooks for intermission cleanup.
                 if (StuckMonster != None)
                     StuckMonster.Destroy();
                 return;
