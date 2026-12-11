@@ -98,35 +98,38 @@ function bool AlwaysKeep(Actor Other)
 	return super.AlwaysKeep(Other);
 }
 
+simulated function SetupLocalInteractions(PlayerController PC, bool bEnableRadar, bool bEnableHealth)
+{
+  local Player LocalPlayer;
+  local int i;
+
+  if (PC == None || Viewport(PC.Player) == None)
+    return;
+
+  LocalPlayer = PC.Player;
+  if (LocalPlayer.InteractionMaster == None)
+    return;
+
+  for (i = 0; i < LocalPlayer.LocalInteractions.Length; i++)
+  {
+    if (MMZoomRadarInteraction(LocalPlayer.LocalInteractions[i]) != None)
+      bEnableRadar = false;
+    if (MMShowMonsterHealthInteraction(LocalPlayer.LocalInteractions[i]) != None)
+      bEnableHealth = false;
+  }
+
+  if (bEnableRadar)
+    LocalPlayer.InteractionMaster.AddInteraction("NPAMonsterManager.MMZoomRadarInteraction", LocalPlayer);
+  if (bEnableHealth)
+    LocalPlayer.InteractionMaster.AddInteraction("NPAMonsterManager.MMShowMonsterHealthInteraction", LocalPlayer);
+}
+
 simulated function PostNetBeginPlay()
 {
-  local PlayerController PC;
-  local int x;
-  local bool doit;
-
   Super.PostNetBeginPlay();
 
-  if( Level.NetMode != NM_Client)
-    return;
-
-  PC = Level.GetLocalPlayerController();
-  if (PC == None)
-	return;
-
-  doit = true;
-  for (x = 0; x < PC.Player.LocalInteractions.length; x++)
-    if (MMShowMonsterHealthInteraction(PC.Player.LocalInteractions[x]) != None)
-      doit = false;
-  if( doit )
-    PC.Player.InteractionMaster.AddInteraction("NPAMonsterManager.MMZoomRadarInteraction", PC.Player);
-
-  if( !bServerShowMonsterHealth )
-    return;
-
-  for (x = 0; x < PC.Player.LocalInteractions.length; x++)
-    if (MMShowMonsterHealthInteraction(PC.Player.LocalInteractions[x]) != None)
-      return;
-  PC.Player.InteractionMaster.AddInteraction("NPAMonsterManager.MMShowMonsterHealthInteraction", PC.Player);
+  if (Level.NetMode == NM_Client)
+    SetupLocalInteractions(Level.GetLocalPlayerController(), true, bServerShowMonsterHealth);
 }
 
 simulated function PostBeginPlay()
@@ -171,42 +174,12 @@ simulated function PostBeginPlay()
 
 function ModifyPlayer(Pawn Other)
 {
-	local PlayerController PC;
-	local int x;
-	local bool doit;
+  Super.ModifyPlayer(Other);
 
-	Super.ModifyPlayer(Other);
+  if (!bShowMonsterHealth || Other.Controller == None || !Other.Controller.bIsPlayer || Level.NetMode == NM_DedicatedServer)
+    return;
 
-	if( !bShowMonsterHealth )
-	  return;
-
-	if (Other.Controller == None || !Other.Controller.bIsPlayer)
-  	  return;
-
-	if (Other.Level.NetMode == NM_DedicatedServer)
-	  return;
-
-	PC = PlayerController(Other.Controller);
-	if (PC == None)
-	  return;
-
-	if( MMInvasion(Level.Game) != none )
-	  {
-	    doit = true;
-
-   	    for (x = 0; x < PC.Player.LocalInteractions.length; x++)
-	      if (MMShowMonsterHealthInteraction(PC.Player.LocalInteractions[x]) != None)
-	        doit = false;
-
-        if( doit )
-   	      PC.Player.InteractionMaster.AddInteraction("NPAMonsterManager.MMZoomRadarInteraction", PC.Player);
-   	  }
-
-	for (x = 0; x < PC.Player.LocalInteractions.length; x++)
-	  if (MMShowMonsterHealthInteraction(PC.Player.LocalInteractions[x]) != None)
-	    return;
-
-	PC.Player.InteractionMaster.AddInteraction("NPAMonsterManager.MMShowMonsterHealthInteraction", PC.Player);
+  SetupLocalInteractions(PlayerController(Other.Controller), MMInvasion(Level.Game) != None, true);
 }
 
 function Timer()
