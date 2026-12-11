@@ -843,6 +843,31 @@ function float RatePlayerStart(NavigationPoint N, byte Team, Controller Player)
     return FMax(Score, 5);
 }
 
+// Limit intermission cleanup to ordinary stock monsters. Custom actors may own
+// scripted phase changes or rewards even when they use the stock controller.
+function bool CanRetireIntermissionMonster(Controller C)
+{
+    local Monster M;
+    local FriendlyMonsterIdentify Friendly;
+
+    M = Monster(C.Pawn);
+    if (M == None || C.Class != class'MonsterController'
+        || M.Class.Outer != class'Monster'.Outer || M.bBoss || M.bHidden
+        || !M.bCanBeDamaged || M.bInvulnerableBody || M.bNoDelete
+        || M.Event != '' || M.AIScriptTag != '' || M.Tag != M.Class.Name
+        || M.Health <= 0 || M.bDeleteMe)
+        return false;
+
+    if (Level.TimeSeconds - FMax(M.SpawnTime, C.LastSeenTime) <= 60 || M.PlayerCanSeeMe())
+        return false;
+
+    foreach DynamicActors(class'FriendlyMonsterIdentify', Friendly)
+        if (Friendly.MyOwner == M)
+            return false;
+
+    return true;
+}
+
 State MatchInProgress
 {
 	function Timer()
@@ -851,6 +876,7 @@ State MatchInProgress
 		local bool bOneMessage;
 		local Bot B;
         local int MonstersFound;
+        local Monster StuckMonster;
 
 		Super.Timer();
 		if ( bWaveInProgress )
@@ -900,18 +926,29 @@ State MatchInProgress
 				  NextMonsterTime = Level.TimeSeconds + 2.0;
 			}
 		}
-		else if ( NumMonsters <= 0 )
+		else
 		{
-          monstersfound = 0;
-          for( C = Level.ControllerList; C != None; C = C.NextController )
-            if( Monster(c.Pawn) != none && !c.IsA('FriendlyMonsterController') )
-              monstersfound++;
-          if( MonstersFound != NumMonsters )
+            // The wave number has already advanced. Hold this countdown while hostiles remain.
+            for (C = Level.ControllerList; C != None; C = C.NextController)
+            {
+                if (Monster(C.Pawn) == None || C.IsA('FriendlyMonsterController'))
+                    continue;
+                MonstersFound++;
+                if (StuckMonster == None && WaveEndTime > 0 && Level.TimeSeconds > WaveEndTime + 120
+                    && CanRetireIntermissionMonster(C))
+                    StuckMonster = Monster(C.Pawn);
+            }
             NumMonsters = MonstersFound;
-          MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
+            MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;
+            if (NumMonsters > 0)
+            {
+                // Destroy outside the controller walk. The next recount observes the result.
+                // Bypass scored death and loot hooks for this cleanup.
+                if (StuckMonster != None)
+                    StuckMonster.Destroy();
+                return;
+            }
 
-          if ( NumMonsters <= 0 )
-          {
 			if ( WaveNum == FinalWave )
 			{
 				EndGame(None,"TimeLimit");
@@ -983,10 +1020,6 @@ State MatchInProgress
 						}
 					}
  			}
- 		  }
- 		else
-          bWaveInProgress = true;
-
 		}
 	}
 
