@@ -376,9 +376,17 @@ function ScoreKill(Controller Killer, Controller Other)
 {
 	local PlayerReplicationInfo OtherPRI;
 	local float KillScore;
+	local Monster Victim;
+	local bool bFriendly;
 
+	if (Other == None)
+		return;
+
+	// A summon can carry a server-only PRI on its owner's team.
+	Victim = Monster(Other.Pawn);
+	bFriendly = IsFriendlyMonster(Other, Other.Pawn);
 	OtherPRI = Other.PlayerReplicationInfo;
-    if ( OtherPRI != None )
+    if ( Other.bIsPlayer && OtherPRI != None && !bFriendly )
     {
         OtherPRI.NumLives++;
 		OtherPRI.Score -= 10;
@@ -394,10 +402,18 @@ function ScoreKill(Controller Killer, Controller Other)
     if (Killer == None)
       return;
 
+	// Capture the configured value before another rule can detach the pawn.
+	if (Victim != None)
+		KillScore = Victim.ScoringValue;
+	else if (LastKilledMonsterClass != None)
+		KillScore = LastKilledMonsterClass.Default.ScoringValue;
+	else
+		KillScore = 1;
+
 	if ( GameRulesModifiers != None )
 		GameRulesModifiers.ScoreKill(Killer, Other);
 
-	if ( MonsterController(Killer) != None )
+	if ( bFriendly || MonsterController(Killer) != None )
 		return;
 
     if( (killer == Other) || (killer == None) )
@@ -424,10 +440,6 @@ function ScoreKill(Controller Killer, Controller Other)
 		ScoreEvent(Killer.PlayerReplicationInfo, -10, "team_frag");
 		return;
 	}
-	if ( LastKilledMonsterClass == None )
-		KillScore = 1;
-	else
-		KillScore = LastKilledMonsterClass.Default.ScoringValue;
 	Killer.PlayerReplicationInfo.Kills++;
 	Killer.PlayerReplicationInfo.Score += KillScore;
 	Killer.PlayerReplicationInfo.Team.Score += KillScore;
@@ -685,15 +697,23 @@ function bool IsWaveFriendly(Controller C, Pawn P, out array<Pawn> Friendlies)
     return false;
 }
 
+function bool IsFriendlyMonster(Controller C, Pawn P)
+{
+    local array<Pawn> Friendlies;
+
+    if (MonsterController(C) == None && Monster(P) == None)
+        return false;
+    GetFriendlyPawns(Friendlies);
+    return IsWaveFriendly(C, P, Friendlies);
+}
+
 function Killed( Controller Killer, Controller Killed, Pawn KilledPawn, class<DamageType> damageType )
 {
 	local TeamPlayerReplicationInfo TPRI;
-    local array<Pawn> Friendlies;
 
     if (MonsterController(Killed) != None || Monster(KilledPawn) != None)
     {
-        GetFriendlyPawns(Friendlies);
-        if (!IsWaveFriendly(Killed, KilledPawn, Friendlies))
+        if (!IsFriendlyMonster(Killed, KilledPawn))
         {
             NumMonsters = Max(0, NumMonsters - 1);
             MMInvasionGameReplicationInfo(GameReplicationInfo).NumMonsters = NumMonsters;

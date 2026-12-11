@@ -4,39 +4,41 @@ class MMGameRule extends GameRules;
 
 function ScoreKill(Controller Killer, Controller Killed)
 {
-  local float KillScore;
+    local MMInvasion Game;
+    local Monster Victim;
+    local float KillScore;
 
-  if( Killer!=none && Monster(Killed.Pawn)!=none && Killer.PlayerReplicationInfo!=none)
+    Game = MMInvasion(Level.Game);
+    if (Killed != None)
+        Victim = Monster(Killed.Pawn);
+
+    if (Victim != None && Killer != None && Killer.PlayerReplicationInfo != None
+        && (Game == None || !Game.IsFriendlyMonster(Killed, Victim)))
     {
-      if( class'MutMonsterManager'.default.bUseKillSound )
-        if( PlayerController(Killer) != none )
-          PlayerController(Killer).ClientReliablePlaySound(sound'MonsterDown');// Sound'scorefrag');
+        if (class'MutMonsterManager'.default.bUseKillSound && PlayerController(Killer) != None)
+            PlayerController(Killer).ClientReliablePlaySound(sound'MonsterDown');
 
-if( class'MutMonsterManager'.default.bDebugLog )
-log(Monster(Killed.Pawn).ScoringValue,'scoringvalue1');
+        // MMInvasion awards the live value. Stock Invasion adds the class default
+        // after this hook, so only contribute the configured difference there.
+        if (Game == None)
+        {
+            KillScore = Victim.ScoringValue;
+            if (Invasion(Level.Game) != None)
+                KillScore -= Victim.default.ScoringValue;
 
-      KillScore=Monster(Killed.Pawn).ScoringValue;//-Monster(Killed.Pawn).default.ScoringValue;
-
-if( class'MutMonsterManager'.default.bDebugLog )
-{
-log(Monster(Killed.Pawn).ScoringValue,'scoringvalue2');
-log(KillScore,'killscore');
-log(Killer.PlayerReplicationInfo.Score,'playerscore1');
-}
-      Killer.PlayerReplicationInfo.Score += KillScore;
-      Killer.PlayerReplicationInfo.Team.Score += KillScore;
-      Killer.AwardAdrenaline(KillScore);
-if( class'MutMonsterManager'.default.bDebugLog )
-log(Killer.PlayerReplicationInfo.Score,'playerscore2');
+            if (KillScore != 0)
+            {
+                Killer.PlayerReplicationInfo.Score += KillScore;
+                if (Killer.PlayerReplicationInfo.Team != None)
+                    Killer.PlayerReplicationInfo.Team.Score += KillScore;
+                Killer.AwardAdrenaline(KillScore);
+            }
+        }
+        if (class'MutMonsterManager'.default.bDebugLog)
+            Log("Monster value=" $ Victim.ScoringValue $ " rule adjustment=" $ KillScore, 'MonsterManager');
     }
 
-    if ( NextGameRules != None )
-      NextGameRules.ScoreKill(Killer,Killed);
-
-if( class'MutMonsterManager'.default.bDebugLog )
-log(Killer.PlayerReplicationInfo.Score,'playerscore3');
-
-//    super.ScoreKill(Killer,Killed);
+    Super.ScoreKill(Killer, Killed);
 }
 
 defaultproperties
