@@ -162,13 +162,14 @@ function PostRender(Canvas Canvas)
 {
   	local int i,tx,ty;
 	local float Dist, FScale, XScale, YScale, HealthScale, ScreenX;
-	local vector BarLoc, CenterLoc, CameraLocation, X, Y, Z;
+	local vector BarLoc, CenterLoc, CameraLocation, CameraForward, ViewerEye, X, Y, Z;
 	local rotator CameraRotation;
-	local Pawn Enemy;
+	local Pawn Enemy, Viewer;
 	local string s;
     local float UL, VL;
 
-    if( ViewportOwner.Actor.Pawn == none || ViewportOwner.Actor.Pawn.Health <= 0 )
+    Viewer = ViewportOwner.Actor.Pawn;
+    if (Viewer == None || Viewer.Health <= 0 || MonsterList == None)
   	  return;
 
 	if ( msgtime > ViewportOwner.Actor.Level.TimeSeconds )
@@ -183,13 +184,16 @@ function PostRender(Canvas Canvas)
     if( ShowHealthType==sht_none )
       return;
 
+	Canvas.GetCameraLocation(CameraLocation, CameraRotation);
+	CameraForward = vector(CameraRotation);
+	ViewerEye = Viewer.Location + Viewer.EyeHeight * vect(0,0,1);
+
 	for (i = 0; i < MonsterList.Enemies.length; i++)
 	{
-		Enemy = MonsterList.Enemies[i];
-		if (Enemy == None || Enemy.Health <= 0 || (xPawn(Enemy) != None && xPawn(Enemy).bInvis))
+		Enemy = MonsterList.Enemies[i].Target;
+		if (Enemy == None || Enemy.bDeleteMe || Enemy.Health <= 0 || (xPawn(Enemy) != None && xPawn(Enemy).bInvis))
 			continue;
-		Canvas.GetCameraLocation(CameraLocation, CameraRotation);
-		if (Normal(Enemy.Location - CameraLocation) dot vector(CameraRotation) < 0)
+		if ((Enemy.Location - CameraLocation) dot CameraForward < 0)
 			continue;
 		ScreenX = Canvas.WorldToScreen(Enemy.Location).X;
 		if (ScreenX < 0 || ScreenX > Canvas.ClipX)
@@ -197,7 +201,7 @@ function PostRender(Canvas Canvas)
  		Dist = VSize(Enemy.Location - CameraLocation);
  		if (Dist > ViewportOwner.Actor.TeamBeaconMaxDist * FClamp(0.04 * Enemy.CollisionRadius, 1.0, 3.0))
  			continue;
-		if (!Enemy.FastTrace(Enemy.Location + Enemy.CollisionHeight * vect(0,0,1), ViewportOwner.Actor.Pawn.Location + ViewportOwner.Actor.Pawn.EyeHeight * vect(0,0,1)))
+		if (!MonsterList.HasClearTrace(MonsterList.Enemies[i], Viewer, ViewerEye))
 			continue;
 
 		GetAxes(rotator(Enemy.Location - CameraLocation), X, Y, Z);
@@ -274,11 +278,10 @@ function PostRender(Canvas Canvas)
 
 	for (i = 0; i < MonsterList.Friends.length; i++)
 	  {
-		Enemy = MonsterList.Friends[i];
-		if (Enemy == None || Enemy.Health <= 0 || (xPawn(Enemy) != None && xPawn(Enemy).bInvis))
+		Enemy = MonsterList.Friends[i].Target;
+		if (Enemy == None || Enemy.bDeleteMe || Enemy.Health <= 0 || (xPawn(Enemy) != None && xPawn(Enemy).bInvis))
 			continue;
-		Canvas.GetCameraLocation(CameraLocation, CameraRotation);
-		if (Normal(Enemy.Location - CameraLocation) dot vector(CameraRotation) < 0)
+		if ((Enemy.Location - CameraLocation) dot CameraForward < 0)
 			continue;
 		ScreenX = Canvas.WorldToScreen(Enemy.Location).X;
 		if (ScreenX < 0 || ScreenX > Canvas.ClipX)
@@ -286,7 +289,7 @@ function PostRender(Canvas Canvas)
  		Dist = VSize(Enemy.Location - CameraLocation);
  		if (Dist > ViewportOwner.Actor.TeamBeaconMaxDist * FClamp(0.04 * Enemy.CollisionRadius, 1.0, 3.0))
  			continue;
-		if (!Enemy.FastTrace(Enemy.Location + Enemy.CollisionHeight * vect(0,0,1), ViewportOwner.Actor.Pawn.Location + ViewportOwner.Actor.Pawn.EyeHeight * vect(0,0,1)))
+		if (!MonsterList.HasClearTrace(MonsterList.Friends[i], Viewer, ViewerEye))
 			continue;
 
 		GetAxes(rotator(Enemy.Location - CameraLocation), X, Y, Z);
@@ -320,7 +323,7 @@ function PostRender(Canvas Canvas)
                 canvas.Font = Canvas.MedFont;
             	Canvas.FontScaleX = yscale+0.40;
         	    Canvas.FontScaleY = yscale+0.40;
-        	    s = MonsterList.FriendNames[i];
+                s = MonsterList.Friends[i].FriendName;
                 Canvas.TextSize (s, UL, VL);
                 tx = CenterLoc.X - UL/2;
                 ty = BarLoc.Y;//CenterLoc.Y - BarVSize*YScale;
@@ -354,7 +357,7 @@ function PostRender(Canvas Canvas)
             if( Dist <=  ViewportOwner.Actor.TeamBeaconPlayerInfoMaxDist )
               {
 //                Canvas.DrawColor = class'HUD'.default.GoldColor;
-                s = MonsterList.FriendNames[i];
+                s = MonsterList.Friends[i].FriendName;
                 Canvas.TextSize (s, UL, VL);
                 tx = CenterLoc.X - UL / 2;
                 ty = CenterLoc.Y;
@@ -373,7 +376,8 @@ function PostRender(Canvas Canvas)
 
 event NotifyLevelChange()
 {
-  MonsterList.Destroy();
+  if (MonsterList != None)
+    MonsterList.Destroy();
   MonsterList = None;
   Master.RemoveInteraction(self);
 }
