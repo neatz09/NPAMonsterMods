@@ -3,58 +3,113 @@
 //in non-Actors don't get set to None automatically when the Actor is destroyed
 class MMShowMonsterHealthList extends Actor;
 
-var array<Pawn> Enemies;
-var array<Pawn> Friends;
-var array<string> FriendNames;
+const TraceInterval = 0.10;
+const TraceMoveDistanceSquared = 4096.0;
+
+struct HealthTarget
+{
+    var Pawn Target, TraceViewer;
+    var string FriendName;
+    var vector LastTargetTop, LastViewerEye;
+    var float NextTraceTime;
+    var bool bClearTrace;
+};
+
+var array<HealthTarget> Enemies;
+var array<HealthTarget> Friends;
 var PlayerController PlayerOwner;
+
+static simulated function CollectFriendMarkers(Actor Context, out array<FriendlyMonsterIdentify> Markers)
+{
+    local FriendlyMonsterIdentify Marker;
+
+    foreach Context.DynamicActors(class'FriendlyMonsterIdentify', Marker)
+        if (Marker.myowner != None)
+            Markers[Markers.Length] = Marker;
+}
+
+static simulated function FriendlyMonsterIdentify FindFriendMarker(Pawn Target, out array<FriendlyMonsterIdentify> Markers)
+{
+    local int i;
+
+    for (i = 0; i < Markers.Length; i++)
+        if (Markers[i].myowner == Target)
+            return Markers[i];
+
+    return None;
+}
 
 simulated function PostBeginPlay()
 {
-	Super.PostBeginPlay();
+    Super.PostBeginPlay();
 
-	PlayerOwner = Level.GetLocalPlayerController();
-	if (PlayerOwner != None)
-		SetTimer(2, true);
-	else
-		Warn("MMShowMonsterHealth spawned with no local PlayerController!");
+    PlayerOwner = Level.GetLocalPlayerController();
+    if (PlayerOwner != None)
+        SetTimer(2, true);
+    else
+        Warn("MMShowMonsterHealth spawned with no local PlayerController!");
 }
 
 simulated function Timer()
 {
-	local Pawn P, PlayerDriver;
-	local FriendlyMonsterIdentify fmi;
-	local bool friendly;
+    local Pawn P, PlayerDriver;
+    local FriendlyMonsterIdentify Marker;
+    local array<FriendlyMonsterIdentify> Markers;
+    local HealthTarget Entry;
 
-	Enemies.length = 0;
-	Friends.Length = 0;
-	FriendNames.Length = 0;
+    Enemies.Length = 0;
+    Friends.Length = 0;
 
-	if (PlayerOwner.Pawn == None || PlayerOwner.Pawn.Health <= 0)
-		return;
+    if (PlayerOwner == None || PlayerOwner.Pawn == None || PlayerOwner.Pawn.Health <= 0)
+        return;
 
-	if (Vehicle(PlayerOwner.Pawn) != None)
-		PlayerDriver = Vehicle(PlayerOwner.Pawn).Driver;
+    if (Vehicle(PlayerOwner.Pawn) != None)
+        PlayerDriver = Vehicle(PlayerOwner.Pawn).Driver;
 
-	foreach DynamicActors(class'Pawn', P)
-      {
-		if ( P != PlayerOwner.Pawn && P != PlayerDriver
-		     && (P.IsA('Monster') || P.GetTeamNum() == 255 || P.GetTeamNum() != PlayerOwner.GetTeamNum())
-		     && (Vehicle(P) == None || (Vehicle(P).bDriving && P.GetVehicleBase() == None)) )
-		  {
-//Added BK!
-  		    friendly = false;
-            ForEach DynamicActors(class'FriendlyMonsterIdentify',fmi)
-              if( fmi.myowner == p )
-                 {
-                   Friends[Friends.length] = P;
-                   FriendNames[FriendNames.Length] = fmi.playerowner;
-                   friendly=true;
-                   break;
-                 }
-            if(!friendly)
-  			  Enemies[Enemies.length] = P;
-  		  }
-  	  }
+    CollectFriendMarkers(self, Markers);
+    foreach DynamicActors(class'Pawn', P)
+    {
+        if (P == PlayerOwner.Pawn || P == PlayerDriver
+            || (!P.IsA('Monster') && P.GetTeamNum() != 255 && P.GetTeamNum() == PlayerOwner.GetTeamNum())
+            || (Vehicle(P) != None && (!Vehicle(P).bDriving || P.GetVehicleBase() != None)))
+            continue;
+
+        Entry.Target = P;
+        Marker = FindFriendMarker(P, Markers);
+        if (Marker == None)
+            Enemies[Enemies.Length] = Entry;
+        else
+        {
+            Entry.FriendName = Marker.playerowner;
+            Friends[Friends.Length] = Entry;
+            Entry.FriendName = "";
+        }
+    }
+}
+
+simulated function bool HasClearTrace(out HealthTarget Entry, Pawn Viewer, vector ViewerEye)
+{
+    local vector TargetTop, ViewerMove, TargetMove;
+    local float Now;
+
+    TargetTop = Entry.Target.Location + Entry.Target.CollisionHeight * vect(0,0,1);
+    Now = Level.TimeSeconds;
+    ViewerMove = ViewerEye - Entry.LastViewerEye;
+    TargetMove = TargetTop - Entry.LastTargetTop;
+
+    // Keep the result briefly unless the view pawn or either trace endpoint moves significantly.
+    if (Entry.TraceViewer != Viewer || Now >= Entry.NextTraceTime
+        || (ViewerMove dot ViewerMove) >= TraceMoveDistanceSquared
+        || (TargetMove dot TargetMove) >= TraceMoveDistanceSquared)
+    {
+        Entry.bClearTrace = Entry.Target.FastTrace(TargetTop, ViewerEye);
+        Entry.TraceViewer = Viewer;
+        Entry.LastViewerEye = ViewerEye;
+        Entry.LastTargetTop = TargetTop;
+        Entry.NextTraceTime = Now + TraceInterval;
+    }
+
+    return Entry.bClearTrace;
 }
 
 defaultproperties

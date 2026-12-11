@@ -7,6 +7,18 @@ var config float RadarPosX, RadarPosY;
 var config bool bNoRadarSound,bRadarShowFriendlyMonster,bShowWaveTimer,bShowWaveName;
 var int LastShowWave;
 
+const RadarContactInterval = 0.10;
+
+struct RadarContact
+{
+    var Pawn Target;
+    var FriendlyMonsterIdentify Marker;
+};
+
+var array<RadarContact> RadarContacts;
+var float NextRadarContactUpdate;
+var bool bCachedRadarShowFriendlyMonster;
+
 struct pos
 {
   var float x;
@@ -194,17 +206,40 @@ simulated function DrawSpectatingHud (Canvas C)
 
 }
 
+simulated function UpdateRadarContacts()
+{
+  local Pawn P;
+  local array<FriendlyMonsterIdentify> Markers;
+  local RadarContact Contact;
+
+  NextRadarContactUpdate = Level.TimeSeconds + RadarContactInterval;
+  bCachedRadarShowFriendlyMonster = bRadarShowFriendlyMonster;
+  RadarContacts.Length = 0;
+
+  if (bRadarShowFriendlyMonster)
+    class'MMShowMonsterHealthList'.static.CollectFriendMarkers(self, Markers);
+
+  foreach DynamicActors(class'Pawn', P)
+  {
+    Contact.Target = P;
+    Contact.Marker = None;
+    if (bRadarShowFriendlyMonster && Monster(P) != None)
+      Contact.Marker = class'MMShowMonsterHealthList'.static.FindFriendMarker(P, Markers);
+    RadarContacts[RadarContacts.Length] = Contact;
+  }
+}
+
 simulated function ShowTeamScorePassC(Canvas C)
 {
   local Pawn P;
   local float Dist, MaxDist, RadarWidth, PulseBrightness,Angle,DotSize,OffsetY,OffsetScale,xl,yl,farfact;
   local rotator Dir;
   local vector Start;
-  local int RadarBoost;
+  local int RadarBoost, i;
   local string s;
   local byte alpha;
   local bool friendly;
-  local FriendlyMonsterIdentify fmi;
+  local FriendlyMonsterIdentify Marker;
 
 
   if( bShowWaveName && MMInvasionGameReplicationInfo(GRI).bShowWaveMessage &&
@@ -250,21 +285,17 @@ simulated function ShowTeamScorePassC(Canvas C)
   OffsetY = RadarPosY + RadarWidth/C.ClipY;
   MinEnemyDist = 3000 * RadarBoost;
 
-	ForEach DynamicActors(class'Pawn',P)
-      if ( P.Health > 0 )
-	    {
-          friendly = false;
-		  if ( Monster(P) != None && bRadarShowFriendlyMonster )
-            ForEach DynamicActors(class'FriendlyMonsterIdentify',fmi)
-              {
-                if( fmi.myowner == p )
-                  {
-                    friendly = true;
-                    break;
-                  }
-              }
+  if (Level.TimeSeconds >= NextRadarContactUpdate || bRadarShowFriendlyMonster != bCachedRadarShowFriendlyMonster)
+    UpdateRadarContacts();
 
+  for (i = 0; i < RadarContacts.Length; i++)
+  {
+          P = RadarContacts[i].Target;
+          if (P == None || P.bDeleteMe || P.Health <= 0)
+            continue;
 
+          Marker = RadarContacts[i].Marker;
+          friendly = Marker != None && !Marker.bDeleteMe && Marker.myowner == P;
 	  	  Dist = VSize(Start - P.Location);
 	  	  if( Dist < 3000*RadarBoost )
 	  	    farfact = 1.0;
