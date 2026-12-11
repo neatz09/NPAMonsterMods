@@ -486,39 +486,74 @@ event PlayerController Login
 )
 {
    local PlayerController NewPlayer;
+   local PlayerReplicationInfo JoiningPRI;
    local Controller C;
-   local int i;
-   local string checkclan, checkdonator, playername;
 
-   NewPlayer = Super.Login(Portal,Options,Error);
+   NewPlayer = Super.Login(Portal, Options, Error);
+   if (NewPlayer == None)
+      return None;
+   JoiningPRI = NewPlayer.PlayerReplicationInfo;
+   if (JoiningPRI == None || JoiningPRI.bOnlySpectator)
+      return NewPlayer;
 
-   for ( C=Level.ControllerList; C!=None; C=C.NextController )
-      if ( (C.PlayerReplicationInfo != None) &&
-            C.PlayerReplicationInfo.bOutOfLives &&
-           !C.PlayerReplicationInfo.bOnlySpectator )
+   for (C = Level.ControllerList; C != None; C = C.NextController)
+   {
+      if (C == NewPlayer || C.PlayerReplicationInfo == None || !C.PlayerReplicationInfo.bOutOfLives
+          || C.PlayerReplicationInfo.bOnlySpectator)
+         continue;
+
+      if (class'MMClanConfig'.default.bAllowPlayerRejoin && MatchesRejoinName(JoiningPRI.PlayerName))
       {
-         NewPlayer.PlayerReplicationInfo.bOutOfLives = true;
-         NewPlayer.PlayerReplicationInfo.NumLives = 1;
-
-         if (class'MMClanConfig'.default.bAllowPlayerRejoin)
-         {
-            playername = Caps(C.PlayerReplicationInfo.PlayerName);
-            //Log("-->SSInvasion: Player Name = " $C.PlayerReplicationInfo.PlayerName);
-            for (i = 0;i < 10; i++)
-            {
-               checkclan = Caps(ClanName[i]);		// allow clans to rejoin
-               checkdonator = Caps(Donator[i]);		// allow donators to rejoin
-               if ( (checkclan != "" && InStr(playername, checkclan) != -1) || (checkdonator != "" && InStr(playername, checkdonator) != -1) )
-               {
-                  NewPlayer.PlayerReplicationInfo.bOutOfLives = false;
-                  NewPlayer.PlayerReplicationInfo.NumLives = 0;
-                  PlayerCount++;
-                  SetMaxMonsters();
-               }
-            }
-         }
+         JoiningPRI.bOutOfLives = false;
+         JoiningPRI.NumLives = 0;
+         PlayerCount++;
+         SetMaxMonsters();
       }
+      else
+      {
+         JoiningPRI.bOutOfLives = true;
+         JoiningPRI.NumLives = 1;
+      }
+      break;
+   }
    return NewPlayer;
+}
+
+function bool MatchesRejoinName(string PlayerName)
+{
+   local int i;
+   local string Clan, Donor;
+
+   ClanName[0] = class'MMClanConfig'.default.ClanName0;
+   ClanName[1] = class'MMClanConfig'.default.ClanName1;
+   ClanName[2] = class'MMClanConfig'.default.ClanName2;
+   ClanName[3] = class'MMClanConfig'.default.ClanName3;
+   ClanName[4] = class'MMClanConfig'.default.ClanName4;
+   ClanName[5] = class'MMClanConfig'.default.ClanName5;
+   ClanName[6] = class'MMClanConfig'.default.ClanName6;
+   ClanName[7] = class'MMClanConfig'.default.ClanName7;
+   ClanName[8] = class'MMClanConfig'.default.ClanName8;
+   ClanName[9] = class'MMClanConfig'.default.ClanName9;
+   Donator[0] = class'MMClanConfig'.default.Donator0;
+   Donator[1] = class'MMClanConfig'.default.Donator1;
+   Donator[2] = class'MMClanConfig'.default.Donator2;
+   Donator[3] = class'MMClanConfig'.default.Donator3;
+   Donator[4] = class'MMClanConfig'.default.Donator4;
+   Donator[5] = class'MMClanConfig'.default.Donator5;
+   Donator[6] = class'MMClanConfig'.default.Donator6;
+   Donator[7] = class'MMClanConfig'.default.Donator7;
+   Donator[8] = class'MMClanConfig'.default.Donator8;
+   Donator[9] = class'MMClanConfig'.default.Donator9;
+
+   PlayerName = Caps(PlayerName);
+   for (i = 0; i < 10; i++)
+   {
+      Clan = Caps(ClanName[i]);
+      Donor = Caps(Donator[i]);
+      if ((Clan != "" && InStr(PlayerName, Clan) != -1) || (Donor != "" && InStr(PlayerName, Donor) != -1))
+         return true;
+   }
+   return false;
 }
 
 /* Spawn and initialize a bot

@@ -35,14 +35,20 @@ var Invasion Invasion;
 var MMInvasion MMInvasion;
 var int CurrentWave;
 
-struct NewMonsterClasses
+struct StandardWaveEntry
 {
-  var class<Monster> NewMonsterClass;
+  var class<Monster> MonsterClass;
+  var int Weight;
 };
-var array<NewMonsterClasses> NewMonsters;
-var int ExtraMonsters;
 
-var array<string> MonstersInUse;
+var array<StandardWaveEntry> StandardWaveRoster;
+var float StandardWaveTotalWeight;
+var float StandardWaveNextMonsterTime;
+var int StandardWaveSpawnCount;
+var class<Monster> OriginalStandardFallback;
+var class<Monster> OriginalStandardSlot;
+var int OriginalStandardClassCount;
+var bool bUsingStandardWaveRoster;
 
 var localized string bUseMonsterConfigsDispText, bUseMonsterConfigsDescText, bUseRandomConfigsDispText, bUseRandomConfigsDescText,
                      bUseWavesDispText, bUseWavesDescText, bUseGibReductionDispText, bUseGibReductionDescText,
@@ -156,20 +162,18 @@ simulated function PostBeginPlay()
           MonsterClass.default.GibGroupClass = class'NPAMonsterManager.xTinyGibGroup';
         }
 
-  ExtraMonsters = 0;
   Invasion=Invasion(Level.Game);
   MMInvasion=MMInvasion(Level.Game);
   if( MMInvasion != none )
     bIsMMInvasion = true;
 
-  if( bUseWaves )
-    {
-      if( Invasion!=none  )
-        {
-          CurrentWave=-1;
-          SetTimer(1,true);
-        }
-    }
+  if (bUseWaves && Invasion != None)
+  {
+    CurrentWave = -1;
+    SetTimer(1, true);
+  }
+  else
+    Disable('Tick');
 }
 
 function ModifyPlayer(Pawn Other)
@@ -185,7 +189,7 @@ function ModifyPlayer(Pawn Other)
 function Timer()
 {
   local controller C;
-  local int i,found,monstersfound;
+  local int monstersfound;
 
   if( bUseMonsterCountMgmt && (Invasion.Level.TimeSeconds > (Invasion.WaveEndTime + 90)) && (Invasion.WaveMonsters >= (2*Invasion.MaxMonsters)) )
     {
@@ -197,67 +201,134 @@ function Timer()
         Invasion.NumMonsters = MonstersFound;
     }
 
-  if(Invasion.bWaveInProgress && CurrentWave!=Invasion.WaveNum)
+}
+
+event Tick(float DeltaTime)
+{
+  if (Invasion == None)
+  {
+    Disable('Tick');
+    return;
+  }
+
+  if (!Invasion.bWaveInProgress || !bUseWaves)
+  {
+    if (bUsingStandardWaveRoster)
     {
-      if( bDebugLog )
-        log("New Wave: " $ invasion.WaveNum,'Monster Manager');
-
-      ExtraMonsters = 0;
-      found = -1;
-      for(i=0;i< class'MMWaveConfig'.default.Waves.Length;i++)
-        if( class'MMWaveConfig'.default.Waves[i].WaveNum == invasion.WaveNum && class'MMWaveConfig'.default.Waves[i].Fallback != "" )
-          {
-            found = i;
-            break;
-          }
-
-      if( found > -1 )
-        {
-          if( bDebugLog )
-            log("Fallback " $ ": " $ class'MMWaveConfig'.default.Waves[found].Fallback,'Monster Manager');
-          Invasion.FallBackMonster=class<Monster>(DynamicLoadObject(class'MMWaveConfig'.default.Waves[found].Fallback,class'class'));
-
-          if( NewMonsters.Length != 16 )
-            {
-              NewMonsters.Remove(0,NewMonsters.Length);
-              NewMonsters.Insert(0,16);
-            }
-
-          Invasion.WaveNumClasses=0;
-          MonstersInUse.Remove(0,MonstersInUse.Length);
-
-          for(i=0;i<16;i++)
-            {
-              if( class'MMWaveConfig'.default.Waves[found].MonsterClass[i] != "" )
-                {
-                  if( bDebugLog )
-                    log("Monster " $ i $ ": " $ class'MMWaveConfig'.default.Waves[found].MonsterClass[i],'Monster Manager');
-                  NewMonsters[i].NewMonsterClass = class<Monster>(DynamicLoadObject(class'MMWaveConfig'.default.Waves[found].MonsterClass[i],class'class'));
-                  Invasion.WaveNumClasses++;
-                }
-              else
-                 NewMonsters[i].NewMonsterClass = none;
-              Invasion.WaveMonsterClass[i] = NewMonsters[i].NewMonsterClass;
-              MonstersInUse.Insert(i,1);
-              MonstersInUse[i] = string(NewMonsters[i].NewMonsterClass);
-            }
-
-          if( Invasion.WaveNumClasses == 16 )
-            for(i=0;i<class'MMWaveConfig'.default.WavesX.Length;i++)
-              if( class'MMWaveConfig'.default.Wavesx[i].WaveNum == found )
-                {
-                  if( bDebugLog )
-                    log("Extra Monster: " $ class'MMWaveConfig'.default.Wavesx[i].MonsterClass,'Monster Manager');
-                  NewMonsters.Insert(NewMonsters.Length,1);
-                  NewMonsters[NewMonsters.Length-1].NewMonsterClass = class<Monster>(DynamicLoadObject(class'MMWaveConfig'.default.Wavesx[i].MonsterClass,class'class'));
-                  ExtraMonsters++;
-                }
-        }
-      else
-        NewMonsters.Remove(0,NewMonsters.Length);
-
-      CurrentWave=Invasion.WaveNum;
+      Invasion.WaveMonsterClass[0] = OriginalStandardSlot;
+      Invasion.WaveNumClasses = OriginalStandardClassCount;
+      Invasion.FallbackMonster = OriginalStandardFallback;
+      bUsingStandardWaveRoster = false;
     }
+    CurrentWave = -1;
+    return;
+  }
+
+  if (CurrentWave != Invasion.WaveNum)
+  {
+    // Stock SetupWave has already rebuilt its fixed slots, even for waves above 15.
+    if (bUsingStandardWaveRoster)
+      Invasion.FallbackMonster = OriginalStandardFallback;
+    bUsingStandardWaveRoster = false;
+    CurrentWave = Invasion.WaveNum;
+    SetupStandardWaveRoster();
+    if (bUsingStandardWaveRoster)
+      RollStandardWaveMonster();
+  }
+  else if (bUsingStandardWaveRoster && (Invasion.WaveMonsters != StandardWaveSpawnCount
+           || Invasion.NextMonsterTime != StandardWaveNextMonsterTime))
+    RollStandardWaveMonster();
+}
+
+function SetupStandardWaveRoster()
+{
+  local int i, WaveIndex, ExplicitWeights;
+  local class<Monster> ConfiguredFallback;
+
+  StandardWaveRoster.Length = 0;
+  StandardWaveTotalWeight = 0;
+  for (WaveIndex = 0; WaveIndex < class'MMWaveConfig'.default.Waves.Length; WaveIndex++)
+    if (class'MMWaveConfig'.default.Waves[WaveIndex].WaveNum == CurrentWave
+        && class'MMWaveConfig'.default.Waves[WaveIndex].Fallback != "")
+      break;
+  if (WaveIndex == class'MMWaveConfig'.default.Waves.Length)
+    return;
+
+  for (i = 0; i < 16; i++)
+    AddStandardWaveEntry(class'MMWaveConfig'.default.Waves[WaveIndex].MonsterClass[i],
+                         class'MMWaveConfig'.default.Waves[WaveIndex].Weight[i], ExplicitWeights);
+  for (i = 0; i < class'MMWaveConfig'.default.WavesX.Length; i++)
+    if (class'MMWaveConfig'.default.WavesX[i].WaveNum == CurrentWave)
+      AddStandardWaveEntry(class'MMWaveConfig'.default.WavesX[i].MonsterClass,
+                           class'MMWaveConfig'.default.WavesX[i].Weight, ExplicitWeights);
+
+  // Old profiles that left every weight unset used equal odds.
+  if (ExplicitWeights == 0)
+    for (i = 0; i < StandardWaveRoster.Length; i++)
+      StandardWaveRoster[i].Weight = 1;
+  for (i = 0; i < StandardWaveRoster.Length; i++)
+    StandardWaveTotalWeight += float(StandardWaveRoster[i].Weight);
+
+  OriginalStandardFallback = Invasion.FallbackMonster;
+  OriginalStandardSlot = Invasion.WaveMonsterClass[0];
+  OriginalStandardClassCount = Invasion.WaveNumClasses;
+  ConfiguredFallback = class<Monster>(DynamicLoadObject(class'MMWaveConfig'.default.Waves[WaveIndex].Fallback, class'Class', true));
+  if (ConfiguredFallback != None)
+    Invasion.FallbackMonster = ConfiguredFallback;
+  if (Invasion.FallbackMonster == None)
+    Invasion.FallbackMonster = class'EliteKrall';
+  bUsingStandardWaveRoster = true;
+  if (bDebugLog)
+    Log("Standard wave " $ CurrentWave $ " configured weight " $ StandardWaveTotalWeight
+        $ " with fallback " $ Invasion.FallbackMonster, 'Monster Manager');
+}
+
+function AddStandardWaveEntry(string ClassName, int Weight, out int ExplicitWeights)
+{
+  local class<Monster> MonsterClass;
+  local int i;
+
+  if (ClassName == "")
+    return;
+  if (Weight != 0)
+    ExplicitWeights++;
+  if (Weight < 0)
+    return;
+
+  MonsterClass = class<Monster>(DynamicLoadObject(ClassName, class'Class', true));
+  if (MonsterClass == None)
+    return;
+
+  i = StandardWaveRoster.Length;
+  StandardWaveRoster.Length = i + 1;
+  StandardWaveRoster[i].MonsterClass = MonsterClass;
+  StandardWaveRoster[i].Weight = Weight;
+}
+
+function RollStandardWaveMonster()
+{
+  local float Roll;
+  local int i;
+  local class<Monster> Selected;
+
+  Selected = Invasion.FallbackMonster;
+  Roll = FRand() * StandardWaveTotalWeight;
+  for (i = 0; i < StandardWaveRoster.Length; i++)
+  {
+    if (StandardWaveRoster[i].Weight <= 0)
+      continue;
+    Selected = StandardWaveRoster[i].MonsterClass;
+    Roll -= float(StandardWaveRoster[i].Weight);
+    if (Roll < 0)
+      break;
+  }
+
+  // Stock AddMonster picks uniformly from 16 fixed slots. Give it one weighted draw
+  // so it still owns the actual spawn, collision, fallback and monster counts.
+  Invasion.WaveMonsterClass[0] = Selected;
+  Invasion.WaveNumClasses = 1;
+  StandardWaveSpawnCount = Invasion.WaveMonsters;
+  StandardWaveNextMonsterTime = Invasion.NextMonsterTime;
 }
 
 function float CalculateScore(float maxf, float minf, int maxa, int mina, float newval)
@@ -438,30 +509,9 @@ function Monster_Override(Actor Other)
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
   local float bigger,healthy,speedg,speeda,speedw,scorechange,damage;
-  local int i,i2;
-  local class<monster> holdmonster;
 
   if (Other.IsA('Monster'))
     {
-      if( Invasion != none && ExtraMonsters > 0 )
-        for(i=0;i<16;i++)
-          if( MonstersInUse[i] == string(Other.Class) )
-            {
-              i2 = rand(NewMonsters.Length-16)+16;
-
-              holdmonster = NewMonsters[i2].NewMonsterClass;
-              NewMonsters[i2].NewMonsterClass = NewMonsters[i].NewMonsterClass;
-              NewMonsters[i].NewMonsterClass = holdmonster;
-
-              MonstersInUse[i] = string(holdmonster);
-              Invasion.WaveMonsterClass[i] = holdmonster;
-
-              if( bDebugLog )
-                log(Other.class $ " replaced by " $ MonstersInUse[i],'Monster Manager');
-
-              break;
-            }
-
       if( bDebugLog )
         log(other.class $ " drawscale:" $ Other.drawscale $ "  size:" $ Other.CollisionHeight $ "  health:" $ Monster(Other).health $ "  speed ground:" $ Monster(other).GroundSpeed $ "  speed air:" $ Monster(Other).AirSpeed $ "  speed water:" $ monster(other).WaterSpeed $ "  scoringvalue:" $ monster(other).ScoringValue $ "  damagescaling:" $ monster(other).DamageScaling,'Monster Manager Pre Override');
       Monster_Override(Other);
@@ -492,14 +542,14 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
             {
               if( bigger != 1.0 )
                 {
-                  if( class'MMRandomConfig'.default.ChangeHealthAllow && class'MMRandomConfig'.default.BalancedHealthScale != 0.0 )
+                  if( AllowRandom.health && class'MMRandomConfig'.default.ChangeHealthAllow && class'MMRandomConfig'.default.BalancedHealthScale != 0.0 )
                     {
                       healthy = bigger * class'MMRandomConfig'.default.BalancedHealthScale;
                       Monster(Other).Health*=healthy;
                     }
                   else
                     healthy = 1.0;
-                  if( class'MMRandomConfig'.default.ChangeSpeedGroundAllow && class'MMRandomConfig'.default.BalancedGroundSpeedScale != 0.0 )
+                  if( AllowRandom.speedground && class'MMRandomConfig'.default.ChangeSpeedGroundAllow && class'MMRandomConfig'.default.BalancedGroundSpeedScale != 0.0 )
                     {
                       speedg = bigger * class'MMRandomConfig'.default.BalancedGroundSpeedScale;
                       Monster(Other).groundspeed*=speedg;
@@ -507,7 +557,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
                   else
                     speedg = 1.0;
 
-                  if( class'MMRandomConfig'.default.ChangeSpeedAirAllow && class'MMRandomConfig'.default.BalancedAirSpeedScale != 0.0 )
+                  if( AllowRandom.speedair && class'MMRandomConfig'.default.ChangeSpeedAirAllow && class'MMRandomConfig'.default.BalancedAirSpeedScale != 0.0 )
                     {
                       speeda = bigger * class'MMRandomConfig'.default.BalancedAirSpeedScale;
                       Monster(Other).airspeed*=speeda;
@@ -515,7 +565,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
                   else
                     speeda = 1.0;
 
-                  if( class'MMRandomConfig'.default.ChangeSpeedWaterAllow && class'MMRandomConfig'.default.BalancedWaterSpeedScale != 0.0 )
+                  if( AllowRandom.speedwater && class'MMRandomConfig'.default.ChangeSpeedWaterAllow && class'MMRandomConfig'.default.BalancedWaterSpeedScale != 0.0 )
                     {
                       speedw = bigger * class'MMRandomConfig'.default.BalancedWaterSpeedScale;
                       Monster(Other).waterspeed*=speedw;
@@ -523,7 +573,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
                   else
                     speedw = 1.0;
 
-                  if( class'MMRandomConfig'.default.ChangeDamageAllow && class'MMRandomConfig'.default.BalancedDamageScale != 0.0 )
+                  if( AllowRandom.damage && class'MMRandomConfig'.default.ChangeDamageAllow && class'MMRandomConfig'.default.BalancedDamageScale != 0.0 )
                     {
                       damage = class'MMRandomConfig'.default.BalancedDamageScale;
                       Monster(Other).DamageScaling += bigger * damage-1.0;
