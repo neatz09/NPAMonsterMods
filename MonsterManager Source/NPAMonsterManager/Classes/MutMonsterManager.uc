@@ -323,28 +323,55 @@ function float CalculateChange(float maxf, float minf)
   return calc;
 }
 
-function Change_Size(actor other, float amt, string dowhat)
+function Change_Size(Actor Other, float Amount, string Mode)
 {
-  local float f;
-  if( dowhat ~= "Add" )
+    local float OldRadius, OldHeight, NewRadius, NewHeight, NewScale, Factor;
+    local vector OldLocation, NewLocation;
+
+    OldLocation = Other.Location;
+    OldRadius = Other.CollisionRadius;
+    OldHeight = Other.CollisionHeight;
+
+    if (Mode ~= "Add")
     {
-      Other.SetLocation(Other.Location+vect(0,0,1)*(Other.CollisionHeight+amt));
-      Other.SetDrawScale(Other.drawscale+amt);
-      Other.SetCollisionSize(Other.CollisionRadius+amt,Other.CollisionHeight+amt);
+        NewRadius = OldRadius + Amount;
+        NewHeight = OldHeight + Amount;
+        NewScale = Other.DrawScale + Amount;
     }
-  if( dowhat ~= "Multiply" )
+    else
     {
-      Other.SetLocation(Other.Location+vect(0,0,1)*(Other.CollisionHeight*amt));
-      Other.SetDrawScale(Other.drawscale*amt);
-      Other.SetCollisionSize(Other.CollisionRadius*amt,Other.CollisionHeight*amt);
+        if (Mode ~= "Multiply")
+            Factor = Amount;
+        else if (Mode ~= "Replace" && OldHeight > 0.0)
+            Factor = Amount / OldHeight;
+        else
+            return;
+
+        NewRadius = OldRadius * Factor;
+        NewHeight = OldHeight * Factor;
+        NewScale = Other.DrawScale * Factor;
     }
-  if( dowhat ~= "Replace" )
+
+    if (NewRadius <= 0.0 || NewHeight <= 0.0 || NewScale <= 0.0)
+        return;
+    if (NewRadius == OldRadius && NewHeight == OldHeight && NewScale == Other.DrawScale)
+        return;
+
+    // Keep the bottom of the collision cylinder at the same world height.
+    NewLocation = OldLocation + (NewHeight - OldHeight) * vect(0,0,1);
+    if (!Other.SetCollisionSize(NewRadius, NewHeight))
+        return;
+
+    // Native placement can move the pawn to a nearby opening instead.
+    if (!Other.SetLocation(NewLocation) || VSize(Other.Location - NewLocation) > 0.1)
     {
-      f = amt/Other.CollisionHeight;
-      Other.SetLocation(Other.Location+vect(0,0,1)*(Other.CollisionHeight*f));
-      Other.SetDrawScale(Other.drawscale*f);
-      Other.SetCollisionSize(Other.CollisionRadius*f,Other.CollisionHeight*f);
+        Other.SetCollisionSize(OldRadius, OldHeight);
+        if (Other.Location != OldLocation)
+            Other.SetLocation(OldLocation);
+        return;
     }
+
+    Other.SetDrawScale(NewScale);
 }
 
 function Change_Otherf(out float what, float amt, string dowhat)
