@@ -33,6 +33,7 @@ var bool bIsMMInvasion, bServerShowMonsterHealth;
 
 var Invasion Invasion;
 var MMInvasion MMInvasion;
+var MMStockSummonRules StockSummonRules;
 var int CurrentWave;
 
 struct StandardWaveEntry
@@ -179,6 +180,18 @@ simulated function PostBeginPlay()
 function ModifyPlayer(Pawn Other)
 {
   Super.ModifyPlayer(Other);
+
+  // RPG mutators register their rules at startup. Wrap them after player setup
+  // so the guard can see the final death veto and any existing count correction.
+  if (StockSummonRules == None && Level.Game.Class == class'Invasion')
+  {
+    StockSummonRules = Spawn(class'MMStockSummonRules');
+    if (StockSummonRules != None)
+    {
+      StockSummonRules.NextGameRules = Level.Game.GameRulesModifiers;
+      Level.Game.GameRulesModifiers = StockSummonRules;
+    }
+  }
 
   if (!bShowMonsterHealth || Other.Controller == None || !Other.Controller.bIsPlayer || Level.NetMode == NM_DedicatedServer)
     return;
