@@ -123,6 +123,55 @@ function BeginInterval()
     GiveUpAt = NextActionAt + FMax(0.2, SpawnAttemptTime);
 }
 
+function ExtremeBossAnnouncementRelay GetAnnouncementRelay(PlayerController PC)
+{
+    local ExtremeBossAnnouncementRelay Relay;
+
+    foreach DynamicActors(class'ExtremeBossAnnouncementRelay', Relay)
+        if (Relay.Owner == PC)
+            return Relay;
+    return Spawn(class'ExtremeBossAnnouncementRelay', PC);
+}
+
+simulated function DisplayMessage(int Message)
+{
+    local Controller C;
+    local PlayerController PC;
+    local ExtremeBossAnnouncementRelay Relay;
+    local class<LocalMessage> NoticeClass;
+    local string AnnouncementText;
+
+    if (Role != ROLE_Authority || BRI == None)
+        return;
+    NoticeClass = BossWaveMessages[Message];
+    AnnouncementText = NoticeClass.static.GetString(BossLine,,, BRI);
+    if (AnnouncementText == "")
+        return;
+
+    for (C = Level.ControllerList; C != None; C = C.NextController)
+    {
+        PC = PlayerController(C);
+        if (PC == None || !Extreme.BroadcastHandler.AcceptBroadcastLocalized(PC, self, NoticeClass, BossLine,,, BRI))
+            continue;
+        Relay = GetAnnouncementRelay(PC);
+        if (Relay != None)
+            Relay.ClientAnnounce(NoticeClass, BossLine, AnnouncementText);
+    }
+}
+
+function NotifyLogout(Controller Exiting)
+{
+    local ExtremeBossAnnouncementRelay Relay;
+
+    foreach DynamicActors(class'ExtremeBossAnnouncementRelay', Relay)
+        if (Relay.Owner == Exiting)
+        {
+            Relay.Destroy();
+            break;
+        }
+    Super.NotifyLogout(Exiting);
+}
+
 function bool TrySpawnBoss()
 {
     local NavigationPoint Spot;
@@ -293,9 +342,13 @@ simulated function Tick(float DeltaTime)
 
 event Destroyed()
 {
+    local ExtremeBossAnnouncementRelay Relay;
+
     if (Role == ROLE_Authority)
     {
         ReleaseWave();
+        foreach DynamicActors(class'ExtremeBossAnnouncementRelay', Relay)
+            Relay.Destroy();
         if (Rules != None)
             Rules.Adapter = None;
         if (BRI != None)
