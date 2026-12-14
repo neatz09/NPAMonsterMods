@@ -109,6 +109,9 @@ MODELS = [
               ('HitL', 'pain301', 'pain305', 10, ''),
               ('HitR', 'pain201', 'pain208', 10, ''),
               ('DeathF', 'death01', 'death11', 10, ''),
+              ('DeathB', 'death01', 'death11', 10, ''),
+              ('DeathL', 'death01', 'death11', 10, ''),
+              ('DeathR', 'death01', 'death11', 10, ''),
               ('Jump', 'run01', 'run01', 10, ''),
               ('Land', 'run02', 'run02', 10, ''),
               ('Turn', 'stand01', 'stand05', 10, '')],
@@ -131,6 +134,8 @@ MODELS = [
               ('HitR', 'painc1', 'painc4', 10, ''),
               ('DeathF', 'death1', 'death13', 10, ''),
               ('DeathB', 'deathc1', 'deathc8', 10, ''),
+              ('DeathL', 'death1', 'death13', 10, ''),
+              ('DeathR', 'deathc1', 'deathc8', 10, ''),
               ('Jump', 'run1', 'run1', 10, ''),
               ('Land', 'run2', 'run2', 10, ''),
               ('Turn', 'stand1', 'stand5', 10, '')],
@@ -285,13 +290,16 @@ MODELS = [
     dict(
         mesh='Q2MedicMesh', md2='models/monsters/medic/tris.md2', zshift=MONSTER_Z_SHIFT,
         skins=[('Q2Medic', 'models/monsters/medic/skin.pcx'),
-               ('Q2MedicPain', 'models/monsters/medic/pain.pcx')],
+               ('Q2MedicPain', 'models/monsters/medic/pain.pcx'),
+               ('Q2MedicCommander', 'rogue:models/monsters/medic/rskin.pcx'),
+               ('Q2MedicCommanderPain', 'rogue:models/monsters/medic/rpain.pcx')],
         seqs=[('Idle_Rest', 'wait1', 'wait90', 10, ''),
               ('StillLook', 'wait1', 'wait90', 10, ''),
               ('WalkF', 'walk1', 'walk12', 10, ''),
               ('RunF', 'run1', 'run6', 10, ''),
               ('AttackBlaster', 'attack1', 'attack14', 10, 'Attack'),
               ('AttackHyper', 'attack15', 'attack30', 10, 'Attack'),
+              ('AttackSpawn', 'attack33', 'attack55', 10, 'Attack'),
               ('Duck', 'duck1', 'duck16', 10, '')] +
              hits([('paina1', 'paina8'), ('painb1', 'painb15'), ('paina1', 'paina8'), ('painb1', 'painb15')]) +
              deaths([('death1', 'death30')] * 4) +
@@ -300,7 +308,9 @@ MODELS = [
               ('Turn', 'wait1', 'wait5', 10, '')],
         notifies=[('AttackBlaster', 'attack9', 'FireBlaster'),
                   ('AttackBlaster', 'attack12', 'FireBlaster')] +
-                 [('AttackHyper', 'attack%d' % f, 'FireBlaster') for f in range(19, 31)]),
+                 [('AttackHyper', 'attack%d' % f, 'FireBlaster') for f in range(19, 31)] +
+                 [('AttackSpawn', 'attack42', 'StartSpawn'),
+                  ('AttackSpawn', 'attack52', 'SpawnReinforcements')]),
     dict(
         mesh='Q2BrainMesh', md2='models/monsters/brain/tris.md2', zshift=MONSTER_Z_SHIFT,
         skins=[('Q2Brain', 'models/monsters/brain/skin.pcx'),
@@ -337,7 +347,8 @@ MODELS = [
               ('AttackBlaster', 'attak201', 'attak217', 10, 'Attack'),
               ('AttackMeleeStart', 'attak101', 'attak106', 10, 'Attack'),
               ('AttackMelee', 'attak107', 'attak118', 10, 'Attack'),
-              ('AttackMeleeEnd', 'attak119', 'attak121', 10, 'Attack')] +
+              ('AttackMeleeEnd', 'attak119', 'attak121', 10, 'Attack'),
+              ('Roll', 'rollr01', 'rollr09', 10, '')] +
              hits([('pain101', 'pain109'), ('pain201', 'pain204'), ('pain301', 'pain304'), ('pain201', 'pain204')]) +
              deaths([('pain101', 'pain109')] * 4) +
              [('Jump', 'stand01', 'stand01', 10, ''),
@@ -351,7 +362,9 @@ MODELS = [
     dict(
         mesh='Q2IcarusMesh', md2='models/monsters/hover/tris.md2', zshift=MONSTER_Z_SHIFT,
         skins=[('Q2Icarus', 'models/monsters/hover/skin.pcx'),
-               ('Q2IcarusPain', 'models/monsters/hover/pain.pcx')],
+               ('Q2IcarusPain', 'models/monsters/hover/pain.pcx'),
+               ('Q2Daedalus', 'rogue:models/monsters/hover/rskin.pcx'),
+               ('Q2DaedalusPain', 'rogue:models/monsters/hover/rpain.pcx')],
         seqs=[('Idle_Rest', 'stand01', 'stand30', 10, ''),
               ('StillLook', 'stand01', 'stand30', 10, ''),
               ('WalkF', 'forwrd01', 'forwrd35', 10, ''),
@@ -584,7 +597,8 @@ MODELS = [
     dict(
         mesh='Q2LaserMesh', md2='models/objects/laser/tris.md2', zshift=0.0,
         skins=[('Q2Laser', 'models/objects/laser/skin.pcx'),
-               ('Q2LaserBlue', 'models/objects/laser/skin.pcx', 'blue')],
+               ('Q2LaserBlue', 'models/objects/laser/skin.pcx', 'blue'),
+               ('Q2LaserGreen', 'models/objects/laser/skin.pcx', 'green')],
         seqs=[('Still', None, None, 10, '')], notifies=[]),
     dict(
         mesh='Q2GrenadeMesh', md2='models/objects/grenade/tris.md2', zshift=0.0,
@@ -628,6 +642,179 @@ MODELS += [
                   ('AttackBurst', 'attak104', 'FireWeapon'),
                   ('AttackBurst', 'attak105', 'FireWeapon')]),
 ]
+
+# The Reckoning and Ground Zero: the rest of the mission-pack monsters.
+MODELS += [
+    dict(
+        # Repair Bot (monster_fixbot): box -32..32 x -24..24, centre 0. Flies.
+        mesh='Q2RepairBotMesh', md2='xatrix:models/monsters/fixbot/tris.md2', zshift=0.0,
+        skins=[('Q2RepairBot', 'xatrix:models/monsters/fixbot/droid.pcx')],
+        seqs=[('Idle_Rest', 'ambient_01', 'ambient_19', 10, ''),
+              ('StillLook', 'ambient_01', 'ambient_19', 10, ''),
+              ('WalkF', 'freeze_01', 'freeze_01', 10, ''),
+              ('RunF', 'freeze_01', 'freeze_01', 10, ''),
+              ('AttackBlaster', 'charging_01', 'charging_31', 10, 'Attack')] +
+             hits([('paina_01', 'paina_06'), ('painb_01', 'painb_08')] * 2) +
+             deaths([('painb_01', 'painb_08')] * 4) +
+             [('Jump', 'freeze_01', 'freeze_01', 10, ''),
+              ('Land', 'freeze_01', 'freeze_01', 10, ''),
+              ('Turn', 'ambient_01', 'ambient_05', 10, '')],
+        notifies=[('AttackBlaster', 'charging_21', 'FireBlaster')]),
+    dict(
+        # Stalker: box -28..28 x -18..18, centre 0
+        mesh='Q2StalkerMesh', md2='rogue:models/monsters/stalker/tris.md2', zshift=0.0,
+        skins=[('Q2Stalker', 'rogue:models/monsters/stalker/skin.pcx'),
+               ('Q2StalkerPain', 'rogue:models/monsters/stalker/pain.pcx')],
+        seqs=[('Idle_Rest', 'idle01', 'idle21', 10, ''),
+              ('StillLook', 'idle201', 'idle213', 10, ''),
+              ('WalkF', 'walk01', 'walk08', 10, ''),
+              ('RunF', 'run01', 'run04', 10, ''),
+              ('AttackShoot', 'run01', 'run04', 10, 'Attack'),
+              ('AttackSwingL', 'attack01', 'attack08', 10, 'Attack'),
+              ('AttackSwingR', 'attack11', 'attack15', 10, 'Attack'),
+              ('AttackPounce', 'jump01', 'jump07', 10, 'Attack'),
+              ('FalseDeath', 'death01', 'death09', 10, 'Attack'),
+              ('Twitch', 'twitch01', 'twitch10', 10, 'Attack'),
+              ('Reactivate', 'reactive01', 'reactive04', 10, 'Attack')] +
+             hits([('pain01', 'pain04')] * 4) +
+             deaths([('death01', 'death09')] * 4) +
+             [('Jump', 'jump03', 'jump03', 10, ''),
+              ('Land', 'jump06', 'jump06', 10, ''),
+              ('Turn', 'idle01', 'idle05', 10, '')],
+        notifies=[('AttackShoot', 'run02', 'FireBlaster'),
+                  ('AttackShoot', 'run04', 'FireBlaster2'),
+                  ('AttackSwingL', 'attack02', 'Swing'),
+                  ('AttackSwingL', 'attack05', 'SwingHit'),
+                  ('AttackSwingR', 'attack11', 'Swing'),
+                  ('AttackSwingR', 'attack13', 'SwingHit'),
+                  ('AttackPounce', 'jump02', 'Pounce')] +
+                 [('Twitch', 'twitch%02d' % f, 'Heal') for f in range(1, 11)]),
+    dict(
+        # Turret: box -12..12, centre 0. Bolted to a wall in Ground Zero.
+        mesh='Q2TurretMesh', md2='rogue:models/monsters/turret/tris.md2', zshift=0.0,
+        skins=[('Q2TurretBlaster', 'rogue:models/monsters/turret/skin.pcx'),
+               ('Q2TurretMachineGun', 'rogue:models/monsters/turret/skin1.pcx'),
+               ('Q2TurretRocket', 'rogue:models/monsters/turret/skin2.pcx')],
+        seqs=[('Idle_Rest', 'stand01', 'stand02', 10, ''),
+              ('StillLook', 'active01', 'active06', 10, ''),
+              ('WalkF', 'run01', 'run02', 10, ''),
+              ('RunF', 'run01', 'run02', 10, ''),
+              ('AttackFire', 'pow01', 'pow04', 10, 'Attack')] +
+             hits([('stand01', 'stand02')] * 4) +
+             deaths([('death01', 'death02')] * 4) +
+             [('Jump', 'stand01', 'stand01', 10, ''),
+              ('Land', 'stand02', 'stand02', 10, ''),
+              ('Turn', 'run01', 'run02', 10, '')],
+        notifies=[('AttackFire', 'pow01', 'FireWeapon')]),
+    dict(
+        # Carrier: box -56..56 x -44..44, centre 0. Flying boss.
+        mesh='Q2CarrierMesh', md2='rogue:models/monsters/carrier/tris.md2', zshift=0.0,
+        skins=[('Q2Carrier', 'rogue:models/monsters/carrier/skin.pcx'),
+               ('Q2CarrierPain', 'rogue:models/monsters/carrier/pain2.pcx')],
+        seqs=[('Idle_Rest', 'search01', 'search13', 10, ''),
+              ('StillLook', 'search01', 'search13', 10, ''),
+              ('WalkF', 'search01', 'search13', 10, ''),
+              ('RunF', 'search01', 'search13', 10, ''),
+              ('AttackMGStart', 'firea01', 'firea08', 10, 'Attack'),
+              ('AttackMG', 'firea09', 'firea11', 10, 'Attack'),
+              ('AttackMGEnd', 'firea12', 'firea15', 10, 'Attack'),
+              ('AttackGrenadeStart', 'fireb01', 'fireb06', 10, 'Attack'),
+              ('AttackGrenade', 'fireb07', 'fireb10', 10, 'Attack'),
+              ('AttackGrenadeEnd', 'fireb11', 'fireb16', 10, 'Attack'),
+              ('AttackRocket', 'fireb01', 'fireb02', 10, 'Attack'),
+              ('AttackRail', 'search01', 'search09', 10, 'Attack'),
+              ('AttackSpawn', 'spawn01', 'spawn18', 10, 'Attack')] +
+             hits([('spawn01', 'spawn04'), ('death01', 'death10'), ('spawn01', 'spawn04'), ('spawn01', 'spawn04')]) +
+             deaths([('death01', 'death16')] * 4) +
+             [('Jump', 'search01', 'search01', 10, ''),
+              ('Land', 'search02', 'search02', 10, ''),
+              ('Turn', 'search01', 'search05', 10, '')],
+        notifies=[('AttackMGStart', 'firea01', 'Spool'),
+                  ('AttackMG', 'firea09', 'FireMG'),
+                  ('AttackMG', 'firea10', 'FireMG'),
+                  ('AttackGrenade', 'fireb07', 'FireGrenade'),
+                  ('AttackRocket', 'fireb01', 'FireRockets'),
+                  ('AttackRail', 'search02', 'SaveLoc'),
+                  ('AttackRail', 'search04', 'FireRail'),
+                  ('AttackSpawn', 'spawn08', 'StartSpawn'),
+                  ('AttackSpawn', 'spawn12', 'SpawnMinions')]),
+    dict(
+        # Black Widow, first form: box -40..40, 0..144, centre 72
+        mesh='Q2WidowMesh', md2='rogue:models/monsters/blackwidow/tris.md2', zshift=-72.0,
+        skins=[('Q2Widow', 'rogue:models/monsters/blackwidow/skin.pcx'),
+               ('Q2WidowPain', 'rogue:models/monsters/blackwidow/pain.pcx')],
+        seqs=[('Idle_Rest', 'idle01', 'idle11', 10, ''),
+              ('StillLook', 'idle01', 'idle11', 10, ''),
+              ('WalkF', 'walk01', 'walk13', 10, ''),
+              ('RunF', 'walk01', 'walk13', 10, ''),
+              ('AttackRun', 'run01', 'run08', 10, 'Attack'),
+              ('AttackBlasterStart', 'fired01', 'fired02', 10, 'Attack'),
+              ('AttackBlaster', 'fired02a', 'fired20', 10, 'Attack'),
+              ('AttackBlasterEnd', 'fired21', 'fired22', 10, 'Attack'),
+              ('AttackRailStart', 'transc01', 'transc04', 10, 'Attack'),
+              ('AttackRail', 'firea01', 'firea09', 10, 'Attack'),
+              ('AttackSpawn', 'spawn01', 'spawn18', 10, 'Attack'),
+              ('AttackKick', 'kick01', 'kick08', 10, 'Attack')] +
+             hits([('pain201', 'pain203'), ('pain01', 'pain13'), ('pain201', 'pain203'), ('pain201', 'pain203')]) +
+             deaths([('death01', 'death31')] * 4) +
+             [('Jump', 'walk01', 'walk01', 10, ''),
+              ('Land', 'walk02', 'walk02', 10, ''),
+              ('Turn', 'idle01', 'idle05', 10, '')],
+        notifies=[('WalkF', 'walk01', 'Step'), ('WalkF', 'walk08', 'Step'),
+                  ('RunF', 'walk01', 'Step'), ('RunF', 'walk08', 'Step'),
+                  ('AttackRun', 'run01', 'Step'), ('AttackRun', 'run05', 'Step'),
+                  ('AttackRail', 'firea03', 'SaveLoc'),
+                  ('AttackRail', 'firea04', 'FireRail'),
+                  ('AttackSpawn', 'spawn07', 'SpawnMinions'),
+                  ('AttackKick', 'kick04', 'Kick')] +
+                 [('AttackRun', 'run%02d' % f, 'FireBlaster') for f in (2, 3, 4, 6, 7, 8)] +
+                 [('AttackBlaster', 'fired%02d' % f, 'FireBlaster') for f in range(3, 20)] +
+                 [('AttackSpawn', 'spawn%02d' % f, 'FireBlaster') for f in (6, 8, 9, 11, 12, 13)]),
+    dict(
+        # Black Widow, second form: box -70..70, 0..144, centre 72
+        mesh='Q2Widow2Mesh', md2='rogue:models/monsters/blackwidow2/tris.md2', zshift=-72.0,
+        skins=[('Q2Widow2', 'rogue:models/monsters/blackwidow2/skin.pcx'),
+               ('Q2Widow2Pain', 'rogue:models/monsters/blackwidow2/pain.pcx')],
+        seqs=[('Idle_Rest', 'blackwidow3', 'blackwidow3', 10, ''),
+              ('StillLook', 'blackwidow3', 'blackwidow3', 10, ''),
+              ('WalkF', 'walk01', 'walk09', 10, ''),
+              ('RunF', 'walk01', 'walk09', 10, ''),
+              ('AttackBeamStart', 'fireb01', 'fireb04', 10, 'Attack'),
+              ('AttackBeam', 'fireb05', 'fireb09', 10, 'Attack'),
+              ('AttackBeamEnd', 'fireb10', 'fireb12', 10, 'Attack'),
+              ('AttackDisrupt', 'firea01', 'firea07', 10, 'Attack'),
+              ('AttackSpawn', 'spawn01', 'spawn18', 10, 'Attack'),
+              ('AttackTongs', 'tongs01', 'tongs08', 10, 'Attack')] +
+             hits([('pain01', 'pain05')] * 4) +
+             deaths([('death01', 'death44')] * 4) +
+             [('Jump', 'walk01', 'walk01', 10, ''),
+              ('Land', 'walk02', 'walk02', 10, ''),
+              ('Turn', 'walk01', 'walk03', 10, '')],
+        notifies=[('WalkF', 'walk01', 'Step'), ('WalkF', 'walk06', 'Step'),
+                  ('RunF', 'walk01', 'Step'), ('RunF', 'walk06', 'Step'),
+                  ('AttackDisrupt', 'firea03', 'SaveLoc'),
+                  ('AttackDisrupt', 'firea04', 'FireDisrupt'),
+                  ('AttackSpawn', 'spawn10', 'SpawnMinions')] +
+                 [('AttackBeam', 'fireb%02d' % f, 'FireBeam') for f in range(5, 10)] +
+                 [('AttackSpawn', 'spawn%02d' % f, 'FireBeam') for f in (4, 5, 6, 7, 8, 9, 11, 12, 13)] +
+                 [('AttackTongs', 'tongs%02d' % f, 'Tongue') for f in (1, 2, 3)] +
+                 [('AttackTongs', 'tongs%02d' % f, 'TonguePull') for f in (4, 5, 6)] +
+                 [('AttackTongs', 'tongs07', 'Crunch')] +
+                 [('Death' + d, 'death%02d' % f, 'DeathBlast') for d in 'FBLR' for f in (3, 6, 18, 25, 29, 34, 38)]),
+    dict(
+        # The Reckoning's final boss: a Supertank with a power shield
+        mesh='Q2Boss5Mesh', md2='xatrix:models/monsters/boss5/tris.md2', zshift=-56.0,
+        skins=[('Q2Boss5', 'xatrix:models/monsters/boss5/skin.pcx'),
+               ('Q2Boss5Pain', 'xatrix:models/monsters/boss5/pain.pcx')],
+        seqs=model('Q2SupertankMesh')['seqs'],
+        notifies=model('Q2SupertankMesh')['notifies']),
+    dict(
+        # disruptor (tracker) projectile
+        mesh='Q2DisruptorMesh', md2='rogue:models/proj/disintegrator/tris.md2', zshift=0.0,
+        skins=[('Q2Disruptor', 'rogue:models/proj/disintegrator/pskin.pcx')],
+        seqs=[('Still', None, None, 10, '')], notifies=[]),
+]
+
 
 # (UnrealName, pak path)
 SOUNDS = [
@@ -871,6 +1058,53 @@ SOUNDS = [
     ('Q2RipperFire', 'xatrix:sound/weapons/rippfire.wav'),
     ('Q2HyperFire', 'sound/weapons/Hyprbf1a.wav'),
     ('Q2HeatLock', 'sound/weapons/RAILGR1A.WAV'),
+    ('Q2RepairBotWeld1', 'xatrix:sound/misc/welder1.wav'),
+    ('Q2RepairBotWeld2', 'xatrix:sound/misc/welder2.wav'),
+    ('Q2RepairBotWeld3', 'xatrix:sound/misc/welder3.wav'),
+    ('Q2StalkerSight', 'rogue:sound/stalker/sight.wav'),
+    ('Q2StalkerIdle', 'rogue:sound/stalker/idle.wav'),
+    ('Q2StalkerPain', 'rogue:sound/stalker/pain.wav'),
+    ('Q2StalkerDeath', 'rogue:sound/stalker/death.wav'),
+    ('Q2StalkerPunch', 'rogue:sound/stalker/melee1.wav'),
+    ('Q2StalkerPunchHit', 'rogue:sound/stalker/melee2.wav'),
+    ('Q2DaedalusSight', 'rogue:sound/daedalus/daedsght1.wav'),
+    ('Q2DaedalusSearch1', 'rogue:sound/daedalus/daedsrch1.wav'),
+    ('Q2DaedalusSearch2', 'rogue:sound/daedalus/daedsrch2.wav'),
+    ('Q2DaedalusIdle', 'rogue:sound/daedalus/daedidle1.wav'),
+    ('Q2DaedalusPain1', 'rogue:sound/daedalus/daedpain1.wav'),
+    ('Q2DaedalusPain2', 'rogue:sound/daedalus/daedpain2.wav'),
+    ('Q2DaedalusDeath1', 'rogue:sound/daedalus/daeddeth1.wav'),
+    ('Q2DaedalusDeath2', 'rogue:sound/daedalus/daeddeth2.wav'),
+    ('Q2DaedalusBlaster', 'rogue:sound/daedalus/daedatck1.wav'),
+    ('Q2MedicCommanderSight', 'rogue:sound/medic_commander/medsght.wav'),
+    ('Q2MedicCommanderSearch', 'rogue:sound/medic_commander/medsrch.wav'),
+    ('Q2MedicCommanderIdle', 'rogue:sound/medic_commander/medidle.wav'),
+    ('Q2MedicCommanderPain1', 'rogue:sound/medic_commander/medpain1.wav'),
+    ('Q2MedicCommanderPain2', 'rogue:sound/medic_commander/medpain2.wav'),
+    ('Q2MedicCommanderDeath', 'rogue:sound/medic_commander/meddeth.wav'),
+    ('Q2MedicCommanderBlaster', 'rogue:sound/medic_commander/medatck1a.wav'),
+    ('Q2MedicCommanderSpawnCall', 'rogue:sound/medic_commander/medatck2c.wav'),
+    ('Q2MonsterSpawn', 'rogue:sound/medic_commander/monsterspawn1.wav'),
+    ('Q2CarrierSight', 'rogue:sound/carrier/sight.wav'),
+    ('Q2CarrierPainSmall', 'rogue:sound/carrier/pain_sm.wav'),
+    ('Q2CarrierPainMedium', 'rogue:sound/carrier/pain_md.wav'),
+    ('Q2CarrierPainLarge', 'rogue:sound/carrier/pain_lg.wav'),
+    ('Q2CarrierDeath', 'rogue:sound/carrier/death.wav'),
+    ('Q2ChaingunSpinUp', 'sound/weapons/chngnu1a.wav'),
+    ('Q2WidowStep1', 'rogue:sound/widow/bwstep1.wav'),
+    ('Q2WidowStep2', 'rogue:sound/widow/bwstep2.wav'),
+    ('Q2WidowStep3', 'rogue:sound/widow/bwstep3.wav'),
+    ('Q2WidowLaugh', 'rogue:sound/widow/laugh.wav'),
+    ('Q2WidowPain1', 'rogue:sound/widow/bw1pain1.wav'),
+    ('Q2WidowPain2', 'rogue:sound/widow/bw1pain2.wav'),
+    ('Q2WidowPain3', 'rogue:sound/widow/bw1pain3.wav'),
+    ('Q2Widow2Pain1', 'rogue:sound/widow/bw2pain1.wav'),
+    ('Q2Widow2Pain2', 'rogue:sound/widow/bw2pain2.wav'),
+    ('Q2Widow2Pain3', 'rogue:sound/widow/bw2pain3.wav'),
+    ('Q2WidowDeath', 'rogue:sound/widow/death.wav'),
+    ('Q2WidowBeamOut', 'rogue:sound/misc/bwidowbeamout.wav'),
+    ('Q2DisruptorFire', 'rogue:sound/weapons/disrupt.wav'),
+    ('Q2DisruptorHit', 'rogue:sound/weapons/disrupthit.wav'),
 ]
 
 # ---------------------------------------------------------------------------
@@ -960,6 +1194,8 @@ def write_bmp(path, w, h, rows, pal, recolor=None):
     pal = q2gl_intensity(pal)
     if recolor == 'blue':           # swap red and blue (the blue hyperblaster bolt)
         pal = b''.join(bytes([pal[i + 2], pal[i + 1], pal[i]]) for i in range(0, 768, 3))
+    elif recolor == 'green':        # swap red and green (the Ground Zero blaster2 bolt)
+        pal = b''.join(bytes([pal[i + 1], pal[i], pal[i + 2]]) for i in range(0, 768, 3))
     W, H = pow2(w), pow2(h)
     out = bytearray()
     for y in range(H - 1, -1, -1):          # BMP rows are bottom-up
