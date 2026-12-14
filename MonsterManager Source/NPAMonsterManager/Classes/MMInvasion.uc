@@ -466,6 +466,33 @@ function RestartPlayer( Controller aPlayer )
         return;
 
 	Super(GameInfo).RestartPlayer(aPlayer);
+	// A mod that revives an out-of-lives player mid-wave (Necromancy, for one)
+	// clears bOutOfLives and restarts it here; the cap follows the living roster.
+	if ( bWaveInProgress && aPlayer.bIsPlayer && aPlayer.Pawn != None )
+		RecountPlayers();
+}
+
+// Living, non-spectating players on a team, the same rule as the former
+// NPANecroWaveGuard adapter (E-974). Repeated calls give the same count.
+function RecountPlayers()
+{
+    local Controller C;
+    local array<Pawn> Friendlies;
+    local int Count;
+
+    GetFriendlyPawns(Friendlies);
+    for ( C = Level.ControllerList; C != None; C = C.NextController )
+        if ( C.bIsPlayer && C.PlayerReplicationInfo != None && C.PlayerReplicationInfo.Team != None
+            && !C.PlayerReplicationInfo.bOnlySpectator && !C.PlayerReplicationInfo.bOutOfLives
+            && C.Pawn != None && !C.Pawn.bDeleteMe && C.Pawn.Health > 0
+            && !IsWaveFriendly(C, C.Pawn, Friendlies) )
+            Count++;
+
+    if ( Count != PlayerCount )
+    {
+        PlayerCount = Count;
+        SetMaxMonsters();
+    }
 }
 
 function UnrealTeamInfo GetBotTeam(optional int TeamBots)
