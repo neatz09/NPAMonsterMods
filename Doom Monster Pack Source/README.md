@@ -1,6 +1,6 @@
 # Doom Monster Pack v3.1
 
-Doom Monster Pack v3.1 is a Maledict update for Shaun Goeppinger's Doom Monster Pack v3. It loads the original v3 package for the existing roster, art, sounds, animations and Karma data. The replacement Maledict registers each Forgotten only after a successful spawn. The Forgotten releases its slot on destruction using the recorded summoner, even after AI possession changes its engine owner.
+Doom Monster Pack v3.1 is a Maledict update for Shaun Goeppinger's Doom Monster Pack v3. It loads the original v3 package for the existing roster, art, sounds, animations and Karma data. The replacement Maledict registers each Forgotten only after a successful spawn. The Forgotten releases its slot on destruction using the recorded summoner, even after AI possession changes its engine owner. Under NPAMonsterManager's MMInvasion, which is not an Invasion subclass, each Forgotten is added to the game's monster count by property name, so the pack still needs no MonsterManager package.
 
 ## Build
 
