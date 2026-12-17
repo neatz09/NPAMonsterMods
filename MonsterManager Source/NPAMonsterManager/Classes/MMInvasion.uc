@@ -1044,17 +1044,24 @@ State MatchInProgress
                     MMInvasionGameReplicationInfo(GameReplicationInfo).WaveNumber = WaveNum;
 				}
 			}
-			else if ( (Level.TimeSeconds > NextMonsterTime) && (NumMonsters < MaxMonsters) )
+			else if ( Level.TimeSeconds > NextMonsterTime )
 			{
-                if( MaxMonsters-NumMonsters < 3 )
-  		          AddMonster(MaxMonsters-NumMonsters);
-   		        else
-                  AddMonster(3);
+                // Gate on the living hostiles, not the running tally: a monster that
+                // spawns its own (Maledict Forgotten, Archvile, HunterHellTime) fills a
+                // slot without telling the game. Before WaveEndTime this only recounts.
+                RecountWaveMonsters();
+                if ( NumMonsters < MaxMonsters )
+                {
+                    if( MaxMonsters-NumMonsters < 3 )
+                      AddMonster(MaxMonsters-NumMonsters);
+                    else
+                      AddMonster(3);
 
-                if ( MaxMonsters-NumMonsters < MaxMonsters * 0.75 ) //> 2 )
-				  NextMonsterTime = Level.TimeSeconds + 0.5;
-				else
-				  NextMonsterTime = Level.TimeSeconds + 2.0;
+                    if ( MaxMonsters-NumMonsters < MaxMonsters * 0.75 ) //> 2 )
+                      NextMonsterTime = Level.TimeSeconds + 0.5;
+                    else
+                      NextMonsterTime = Level.TimeSeconds + 2.0;
+                }
 			}
 		}
 		else

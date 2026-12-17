@@ -27,6 +27,12 @@ function SummonSouls()
         ++MonsterCounter;
         if (Match != None)
             ++Match.NumMonsters;
+        else if (Level.Game != None && Level.Game.IsA('MMInvasion'))
+        {
+            // NPAMonsterManager's game extends xTeamGame, not Invasion; its Killed still takes
+            // one off NumMonsters for each Forgotten, so count it here by name, with no import.
+            Level.Game.SetPropertyText("NumMonsters", string(int(Level.Game.GetPropertyText("NumMonsters")) + 1));
+        }
     }
 }
 
