@@ -24,7 +24,8 @@ var bool bBoss;
 var int KillerID;         // the killer's PlayerID, -1 when no player or bot killed it
 var bool bPlayerKill;     // a player or bot (not a monster) killed it
 var string Credit;        // PlayerIDs credited, comma separated: the killer for now
-var string Cause;         // player (a player or bot), monster, self (KilledBy itself: a wave-timeout cull), none (a fall, lava)
+var string Cause;         // player (a player or bot), monster, self (its own splash), none (a fall, lava), cull (see Announce)
+var string DamageClass;   // the death's damage type, when the death source knew it
 
 var string EncounterID;
 var int Difficulty;
@@ -34,7 +35,10 @@ var array<string> Rewarded;
 var Pawn LastVictim;      // the last death announced
 
 // Called once per hostile monster death, with or without a killer, from the mode's one death source.
-function Announce(Controller Killer, Monster Victim, int WaveNum)
+// Cull: the game or the monster's AI giving up on a stuck monster (Invasion's and MMInvasion's wave-timeout KilledBy
+// itself, MonsterController's no-path Died), damage type Suicided with no killer but itself. Owner decision
+// (2026-12-18): a cull is not a kill to reward; End wave and FORCE (Destroy) are never announced at all.
+function Announce(Controller Killer, Monster Victim, int WaveNum, optional class<DamageType> KillDamage)
 {
     // One announcement per death, whichever source calls.
     if (Victim == None || Victim == LastVictim)
@@ -51,7 +55,12 @@ function Announce(Controller Killer, Monster Victim, int WaveNum)
     KillerID = -1;
     bPlayerKill = false;
     Credit = "";
-    if (Killer == None)
+    DamageClass = "";
+    if (KillDamage != None)
+        DamageClass = string(KillDamage);
+    if (KillDamage != None && ClassIsChildOf(KillDamage, class'Suicided') && (Killer == None || Killer == Victim.Controller))
+        Cause = "cull";
+    else if (Killer == None)
         Cause = "none";
     else if (Killer == Victim.Controller)
         Cause = "self";
@@ -67,7 +76,7 @@ function Announce(Controller Killer, Monster Victim, int WaveNum)
     TriggerEvent('NPAMonsterKillContext', self, Victim);
     if (class'MutMonsterManager'.default.bDebugLog)
         Log("MMKill|id=" $ KillID $ "|class=" $ MonsterClass $ "|wave=" $ Wave $ "|tier=" $ Tier $ "|modifiers="
-            $ Modifiers $ "|boss=" $ bBoss $ "|killer=" $ KillerID $ "|cause=" $ Cause, 'MonsterManager');
+            $ Modifiers $ "|boss=" $ bBoss $ "|killer=" $ KillerID $ "|cause=" $ Cause $ "|damage=" $ DamageClass, 'MonsterManager');
     TriggerEvent('NPAMonsterKilled', self, Victim);
 }
 

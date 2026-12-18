@@ -56,11 +56,10 @@ var() config bool bLogLoot;     // one NPALoot|roll line per table rolled, for t
 var LootListener KillListener, RewardListener;
 var Actor KillEvent;            // MonsterManager's MMKillEvent, once seen
 var Pawn LastVictim;            // one roll per death
+var MonsterDropRules MDR;       // the rule that saw the death, for its cull test
 
 function PostBeginPlay()
 {
-	local MonsterDropRules MDR;
-
 	MDR = Spawn(class'MonsterDropRules');
 	if(MDR != None)
 	{
@@ -219,6 +218,11 @@ function KillAnnounced(Actor Event, Pawn Victim)
 	if (LootRules.Length == 0 || Monster(Victim) == None || int(Event.GetPropertyText("Version")) < 1)
 		return;
 	KillEvent = Event;
+	if (MDR != None && MDR.IsCull(Victim))
+	{
+		CullSkipped(Monster(Victim), "event " $ Event.GetPropertyText("KillID"));
+		return;
+	}
 	RollForKill(Monster(Victim), Event.GetPropertyText("Pack"), int(Event.GetPropertyText("Wave")),
 		int(Event.GetPropertyText("Tier")), "event " $ Event.GetPropertyText("KillID"));
 }
@@ -237,6 +241,16 @@ function UnannouncedKill(Controller Killed, Monster Victim)
 	S = string(Victim.Class);
 	Pack = Left(S, InStr(S, "."));
 	RollForKill(Victim, Pack, Wave, 0, "rules");
+}
+
+// A cull drops nothing (MonsterDropRules.PreventDeath): logged once per death with bLogLoot.
+function CullSkipped(Monster Victim, string Source)
+{
+	if (Victim == None || Victim == LastVictim)
+		return;
+	LastVictim = Victim;
+	if (bLogLoot)
+		Log("NPALoot|cull|victim=" $ Victim.Name $ "|class=" $ Victim.Class $ "|source=" $ Source, 'MonsterArtifactDropV2Fix');
 }
 
 function Actor FindKillEvent()

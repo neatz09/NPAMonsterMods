@@ -51,6 +51,8 @@ struct ExtremeWaveInfos
 var array<ExtremeWaveInfos> Waves;
 
 var MMKillEvent KillEvent; // the kill event (MMKillEvent), found or made on the first kill
+var Pawn KillPawn;                  // the pawn Killed last saw die
+var class<DamageType> KillDamage;   // and its damage type, for the kill event's cause
 
 function GetServerInfo( out ServerResponseLine ServerState )
 {
@@ -466,7 +468,9 @@ function AnnounceKill(Controller Killer, Monster Victim)
         if (KillEvent == None)
             KillEvent = Spawn(class'MMKillEvent');
     }
-    if (KillEvent != None)
+    if (KillEvent != None && KillPawn == Victim)
+        KillEvent.Announce(Killer, Victim, WaveNum, KillDamage);
+    else if (KillEvent != None)
         KillEvent.Announce(Killer, Victim, WaveNum);
 }
 
@@ -810,6 +814,8 @@ function Killed( Controller Killer, Controller Killed, Pawn KilledPawn, class<Da
     }
 
 	LastKilledMonsterClass = class<Monster>(KilledPawn.class);
+	KillPawn = KilledPawn;
+	KillDamage = DamageType;
 	Super.Killed(Killer,Killed,KilledPawn,DamageType);
 
 	if( Killed != none && Killed.bIsPlayer )
