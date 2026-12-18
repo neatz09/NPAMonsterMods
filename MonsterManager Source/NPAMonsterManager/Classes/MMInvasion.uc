@@ -114,12 +114,16 @@ simulated function UpdateAnnouncements() {}
 
 event InitGame( string Options, out string Error )
 {
-  local int i,wave;
+  local int i,wave,SavedNetWait;
+  local bool bSavedMustBeReady;
 
   // Write NPAMonsterManager.ini before the URL's options change anything (DevKit docs/unrealscript-conventions.md).
   class'MutMonsterManager'.static.WriteConfigFiles();
   WriteConfig();
+  SavedNetWait = NetWait;
+  bSavedMustBeReady = bPlayersMustBeReady;
   Super.InitGame(Options, Error);
+  DisableUTCompWarmup(Options, SavedNetWait, bSavedMustBeReady);
 
   class'MutMonsterManager'.default.bIsMMInvasion = true;
   FinalWave = class'MMExtremeWaveConfig'.default.FinalWave+1;
@@ -164,6 +168,54 @@ event InitGame( string Options, out string Error )
 
   MaxLives = 1;
   bForceRespawn = true;
+}
+
+// WSUTComp's MutUTComp (any version) skips its warmup only when the game IsA('Invasion'), and MMInvasion extends
+// xTeamGame: its warmup would run all match, zero every score, kill and life each second, and end only when every
+// human types ready, with a full match restart. Super.InitGame has spawned the URL's mutators, so put MutUTComp in
+// the state its own Invasion branch leaves it in: warmup off, no warmup actor. Instance values only, nothing saved
+// (MutUTComp saves its class defaults itself). If its warmup already started (its PostBeginPlay ran inside
+// AddMutator), the warmup actor goes and the two DeathMatch settings its InitializeWarmup changed come back.
+// One log line when it acts; nothing at all without MutUTComp.
+function DisableUTCompWarmup(string Options, int SavedNetWait, bool bSavedMustBeReady)
+{
+  local Mutator M;
+  local Actor A;
+  local int NumSet, NumRemoved;
+
+  for( M = BaseMutator; M != None; M = M.NextMutator )
+    if( M.IsA('MutUTComp') )
+      break;
+  if( M == None )
+    return;
+
+  if( M.SetPropertyText("bEnableWarmup", "False") )
+    NumSet++;
+  if( M.SetPropertyText("bWarmupDisabled", "True") )
+    NumSet++;
+  if( M.SetPropertyText("WarmupInfo", "None") )
+    NumSet++;
+
+  foreach DynamicActors(class'Actor', A)
+  {
+    if( A.IsA('UTComp_Warmup') || A.IsA('UTComp_PSVisDummy') )
+    {
+      A.Destroy();
+      NumRemoved++;
+    }
+    else if( A.IsA('UTComp_ServerReplicationInfo') && A.SetPropertyText("bEnableWarmup", "False") )
+      NumSet++;
+  }
+
+  if( NumRemoved > 0 )
+  {
+    NetWait = SavedNetWait;
+    if( !HasOption(Options, "PlayersMustBeReady") )
+      bPlayersMustBeReady = bSavedMustBeReady;
+  }
+
+  Log("MMUTComp|warmup=off|mutator=" $ M.Class $ "|set=" $ NumSet $ "|removed=" $ NumRemoved $ "|netwait=" $ NetWait
+    $ "|mustbeready=" $ bPlayersMustBeReady, 'MonsterManager');
 }
 
 event PreBeginPlay()

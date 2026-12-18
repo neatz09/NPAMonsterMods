@@ -7,6 +7,7 @@
 - drop the duplicate "[Q4R] Harvester" monster table row (it repeated Quake4Monstersv1.Q4Harvester; the ragdoll add-on has no Harvester): 411 rows
 - the fallback roster (a wave with no configured monsters) adds each class once, even if the monster table lists it in more than one row
 - fix the bots' Accessed None 'Game' spam: MMInvasion's bots are MMInvasionBot, whose SeeMonster reads MMInvasion's wave number (stock InvasionBot casts Level.Game to Invasion)
+- WSUTComp (any version's MutUTComp) loaded with MMInvasion: its warmup no longer runs (it skips the warmup only for Invasion games, and its warmup zeroed every score, kill and life each second until every human typed ready, then restarted the match). MMInvasion turns it off on MutUTComp's instance after the mutators spawn, nothing saved, and logs one MMUTComp line; without WSUTComp nothing changes
 
 ## v1.0
 - rename package to NPAMonsterManager (config NPAMonsterManager.ini)
