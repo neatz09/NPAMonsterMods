@@ -120,9 +120,16 @@ function Trigger(Actor Other, Pawn EventInstigator)
     TriggerEvent('NPAEncounterReward', self, EventInstigator);
 }
 
+// Spawn sets Tag to the spawn tag or the class name, whatever the default says (seen live: a Tag default never got the
+// raid hook), so the tag is set here.
+function PostBeginPlay()
+{
+    Super.PostBeginPlay();
+    Tag = 'NPAEncounterEnd';
+}
+
 defaultproperties
 {
     Version=1
-    Tag=NPAEncounterEnd
     RemoteRole=ROLE_None
 }

@@ -388,6 +388,12 @@ function string DropItem(Monster Victim, string Item, float LifeSpan_, bool bMes
 	Wrapper.DropLifeSpan = LifeSpan_;
 	GetAxes(Victim.GetViewRotation(), X, Y, Z);
 	Wrapper.DropFrom(Victim.Location + 0.8 * Victim.CollisionRadius * X - 0.5 * Victim.CollisionRadius * Y);
+	if (Wrapper.Dropped == None)
+	{
+		// The legacy drop fails the same way, silently: the item won but had no room to spawn.
+		Wrapper.Destroy();
+		return "nospawn:" $ ItemClass;
+	}
 	Wrapper.Destroy();
 	if (bMessage)
 	{
