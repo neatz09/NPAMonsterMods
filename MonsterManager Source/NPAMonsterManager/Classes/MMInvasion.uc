@@ -919,6 +919,12 @@ function SetupWave()
 
             if (FallbackMonster == None)
                 FallbackMonster = MonsterClass;
+            // A class listed in more than one row joins the roster once.
+            for (j = 0; j < WaveMonsterClass.Length; j++)
+                if (WaveMonsterClass[j].MonsterClass == MonsterClass)
+                    break;
+            if (j < WaveMonsterClass.Length)
+                continue;
             WaveMonsterClass.Insert(0, 1);
             WaveMonsterClass[0].MonsterClass = MonsterClass;
         }
