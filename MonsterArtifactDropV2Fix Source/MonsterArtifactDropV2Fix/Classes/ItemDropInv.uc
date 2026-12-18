@@ -59,4 +59,6 @@ function DropFrom(vector StartLocation)
 
 defaultproperties
 {
+	// Server only: a monster carries it, no client owns it, and clients never need this package.
+	RemoteRole=ROLE_None
 }

@@ -50,6 +50,8 @@ struct ExtremeWaveInfos
 
 var array<ExtremeWaveInfos> Waves;
 
+var MMKillEvent KillEvent; // the kill event (MMKillEvent), found or made on the first kill
+
 function GetServerInfo( out ServerResponseLine ServerState )
 {
     ServerState.ServerName = GameReplicationInfo.ServerName;
@@ -410,6 +412,10 @@ function ScoreKill(Controller Killer, Controller Other)
 	else
 		KillScore = 1;
 
+	// The kill event's death source under MMInvasion: before the GameRules chain, so every rule order sees the same.
+	if (Victim != None && !bFriendly)
+		AnnounceKill(Killer, Victim);
+
 	if ( GameRulesModifiers != None )
 		GameRulesModifiers.ScoreKill(Killer, Other);
 
@@ -447,6 +453,20 @@ function ScoreKill(Controller Killer, Controller Other)
 	Killer.AwardAdrenaline(KillScore);
 	Killer.PlayerReplicationInfo.NetUpdateTime = Level.TimeSeconds - 1;
 	TeamScoreEvent(Killer.PlayerReplicationInfo.Team.TeamIndex, 1, "tdm_frag");
+}
+
+// MMGameRule usually makes the kill event at startup; MMInvasion alone makes it here on the first kill.
+function AnnounceKill(Controller Killer, Monster Victim)
+{
+    if (KillEvent == None)
+    {
+        foreach DynamicActors(class'MMKillEvent', KillEvent)
+            break;
+        if (KillEvent == None)
+            KillEvent = Spawn(class'MMKillEvent');
+    }
+    if (KillEvent != None)
+        KillEvent.Announce(Killer, Victim, WaveNum);
 }
 
 function NotifyKilled(Controller Killer, Controller Killed, Pawn KilledPawn)
