@@ -9,3 +9,5 @@
 - fix waves tab not toggling with use custom waves in invasion
 - fix gib reduction and kill sound settings swapping on ok
 - fix clan tab toggled by gib reduction checkbox
+- health bar draws an MMMonsterTag line above a monster (NPA Elites: tier name in its colour, abilities)
+- fix Accessed None GRI in the HUD radar and wave timer while a joining client has no GameReplicationInfo yet

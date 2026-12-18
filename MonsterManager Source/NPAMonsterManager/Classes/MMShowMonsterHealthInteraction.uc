@@ -166,7 +166,7 @@ function PostRender(Canvas Canvas)
 	local rotator CameraRotation;
 	local Pawn Enemy, Viewer;
 	local string s;
-    local float UL, VL;
+    local float UL, VL, TagTop;
 
     Viewer = ViewportOwner.Actor.Pawn;
     if (Viewer == None || Viewer.Health <= 0 || MonsterList == None)
@@ -246,12 +246,14 @@ function PostRender(Canvas Canvas)
   	    if( ShowHealthType==sht_Bar )
   	      {
     		Canvas.DrawTile(HealthBarMaterial, BarUSize*XScale*HealthScale, BarVSize*YScale, 0, 0, BarUSize, BarVSize);
+    		TagTop = BarLoc.Y;
     		if (Enemy.ShieldStrength > 0 && xPawn(Enemy) != None)
     		  {
     			Canvas.DrawColor = class'HUD'.default.GoldColor;
     			YScale /= 2;
     			Canvas.SetPos(BarLoc.X, BarLoc.Y - BarVSize * (YScale + 0.05));
     			Canvas.DrawTile(HealthBarMaterial, BarUSize*XScale*Enemy.ShieldStrength/xPawn(Enemy).ShieldStrengthMax, BarVSize*YScale, 0, 0, BarUSize, BarVSize);
+    			TagTop = BarLoc.Y - BarVSize * (YScale + 0.05);
     		  }
      	  }
         else
@@ -270,10 +272,14 @@ function PostRender(Canvas Canvas)
             ty = CenterLoc.Y - VL;
      		Canvas.SetPos(tx,ty);
      		Canvas.DrawText(s);
+     		TagTop = ty;
      		Canvas.Font = Canvas.default.Font;
      		Canvas.FontScaleX = Canvas.default.FontScaleX;
      		Canvas.FontScaleY = Canvas.default.FontScaleY;
           }
+
+        if (MonsterList.Enemies[i].Tag != None && MonsterList.Enemies[i].Tag.Target == Enemy)
+          DrawTag(Canvas, MonsterList.Enemies[i].Tag, BarLoc.X + BarUSize * XScale / 2, TagTop, XScale);
 	}
 
 	for (i = 0; i < MonsterList.Friends.length; i++)
@@ -373,6 +379,43 @@ function PostRender(Canvas Canvas)
 	}
 }
 
+
+// One line above the bar or number: the tag's title in its colour, then its detail in parentheses.
+function DrawTag(Canvas Canvas, MMMonsterTag Tag, float CenterX, float Bottom, float XScale)
+{
+  local string Detail;
+  local float TitleW, DetailW, H, Scale;
+
+  if (Tag.Title == "" && Tag.Detail == "")
+    return;
+  if (Tag.Detail != "")
+    Detail = " (" $ Tag.Detail $ ")";
+
+  Canvas.Style = 1;
+  Canvas.Font = Class'XInterface.HudBase'.static.GetMediumFontFor(Canvas);
+  Scale = FClamp(0.35 * XScale, 0.20, 0.45);
+  Canvas.FontScaleX = Scale;
+  Canvas.FontScaleY = Scale;
+  Canvas.TextSize(Tag.Title, TitleW, H);
+  if (Detail != "")
+    Canvas.TextSize(Detail, DetailW, H);
+
+  Canvas.DrawColor = Tag.TitleColor;
+  Canvas.DrawColor.A = 255;
+  Canvas.SetPos(CenterX - (TitleW + DetailW) / 2, Bottom - H - 2);
+  Canvas.DrawText(Tag.Title);
+  if (Detail != "")
+  {
+    Canvas.DrawColor.R = 230;
+    Canvas.DrawColor.G = 230;
+    Canvas.DrawColor.B = 230;
+    Canvas.SetPos(CenterX - (TitleW + DetailW) / 2 + TitleW, Bottom - H - 2);
+    Canvas.DrawText(Detail);
+  }
+  Canvas.Font = Canvas.default.Font;
+  Canvas.FontScaleX = Canvas.default.FontScaleX;
+  Canvas.FontScaleY = Canvas.default.FontScaleY;
+}
 
 event NotifyLevelChange()
 {

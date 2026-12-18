@@ -10,6 +10,7 @@ struct HealthTarget
 {
     var Pawn Target, TraceViewer;
     var string FriendName;
+    var MMMonsterTag Tag;     // a line drawn above the bar (NPA Elites' tier and abilities), or None
     var vector LastTargetTop, LastViewerEye;
     var float NextTraceTime;
     var bool bClearTrace;
@@ -26,6 +27,26 @@ static simulated function CollectFriendMarkers(Actor Context, out array<Friendly
     foreach Context.DynamicActors(class'FriendlyMonsterIdentify', Marker)
         if (Marker.myowner != None)
             Markers[Markers.Length] = Marker;
+}
+
+static simulated function CollectTags(Actor Context, out array<MMMonsterTag> Tags)
+{
+    local MMMonsterTag Tag;
+
+    foreach Context.DynamicActors(class'MMMonsterTag', Tag)
+        if (Tag.Target != None)
+            Tags[Tags.Length] = Tag;
+}
+
+static simulated function MMMonsterTag FindTag(Pawn Target, out array<MMMonsterTag> Tags)
+{
+    local int i;
+
+    for (i = 0; i < Tags.Length; i++)
+        if (Tags[i].Target == Target)
+            return Tags[i];
+
+    return None;
 }
 
 static simulated function FriendlyMonsterIdentify FindFriendMarker(Pawn Target, out array<FriendlyMonsterIdentify> Markers)
@@ -55,6 +76,7 @@ simulated function Timer()
     local Pawn P, PlayerDriver;
     local FriendlyMonsterIdentify Marker;
     local array<FriendlyMonsterIdentify> Markers;
+    local array<MMMonsterTag> Tags;
     local HealthTarget Entry;
 
     Enemies.Length = 0;
@@ -67,6 +89,7 @@ simulated function Timer()
         PlayerDriver = Vehicle(PlayerOwner.Pawn).Driver;
 
     CollectFriendMarkers(self, Markers);
+    CollectTags(self, Tags);
     foreach DynamicActors(class'Pawn', P)
     {
         if (P == PlayerOwner.Pawn || P == PlayerDriver
@@ -77,7 +100,11 @@ simulated function Timer()
         Entry.Target = P;
         Marker = FindFriendMarker(P, Markers);
         if (Marker == None)
+        {
+            Entry.Tag = FindTag(P, Tags);
             Enemies[Enemies.Length] = Entry;
+            Entry.Tag = None;
+        }
         else
         {
             Entry.FriendName = Marker.playerowner;
