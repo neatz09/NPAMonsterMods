@@ -6,6 +6,7 @@
 - bDebugLog logs MMKill and MMEncounter lines
 - drop the duplicate "[Q4R] Harvester" monster table row (it repeated Quake4Monstersv1.Q4Harvester; the ragdoll add-on has no Harvester): 411 rows
 - the fallback roster (a wave with no configured monsters) adds each class once, even if the monster table lists it in more than one row
+- fix the bots' Accessed None 'Game' spam: MMInvasion's bots are MMInvasionBot, whose SeeMonster reads MMInvasion's wave number (stock InvasionBot casts Level.Game to Invasion)
 
 ## v1.0
 - rename package to NPAMonsterManager (config NPAMonsterManager.ini)

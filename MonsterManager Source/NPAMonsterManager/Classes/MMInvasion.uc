@@ -628,7 +628,7 @@ function Bot SpawnBot(optional string botName)
 
 	if (Chosen.PawnClass == None)
 		Chosen.Init();
-    NewBot = Spawn(class'InvasionBot');
+    NewBot = Spawn(class'MMInvasionBot');
 
     if ( NewBot != None )
     {
