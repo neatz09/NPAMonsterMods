@@ -241,6 +241,11 @@ simulated function ShowTeamScorePassC(Canvas C)
   local bool friendly;
   local FriendlyMonsterIdentify Marker;
 
+  // A client that has just joined (a spectator, say) draws before the GameReplicationInfo has arrived.
+  if( GRI == none )
+    GRI = PlayerOwner.GameReplicationInfo;
+  if( MMInvasionGameReplicationInfo(GRI) == none )
+    return;
 
   if( bShowWaveName && MMInvasionGameReplicationInfo(GRI).bShowWaveMessage &&
                LastShowWave < MMInvasionGameReplicationInfo(GRI).WaveNumber)
@@ -385,7 +390,8 @@ simulated function DrawTimer(Canvas C)
     TimerDigitSpacer[1].Tints[0] = GoldColor;
     TimerDigitSpacer[1].Tints[1] = GoldColor;
 
-	Seconds = MMInvasionGameReplicationInfo(GRI).WaveTimer;
+	if( MMInvasionGameReplicationInfo(GRI) != none )
+	  Seconds = MMInvasionGameReplicationInfo(GRI).WaveTimer;
 	if( Seconds < 0 )
 	  Seconds = 0;
 
