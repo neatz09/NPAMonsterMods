@@ -24,6 +24,7 @@ var bool bBoss;
 var int KillerID;         // the killer's PlayerID, -1 when no player or bot killed it
 var bool bPlayerKill;     // a player or bot (not a monster) killed it
 var string Credit;        // PlayerIDs credited, comma separated: the killer for now
+var string Cause;         // player (a player or bot), monster, self (KilledBy itself: a wave-timeout cull), none (a fall, lava)
 
 var string EncounterID;
 var int Difficulty;
@@ -50,17 +51,23 @@ function Announce(Controller Killer, Monster Victim, int WaveNum)
     KillerID = -1;
     bPlayerKill = false;
     Credit = "";
-    if (Killer != None && Killer != Victim.Controller && MonsterController(Killer) == None
-        && Killer.PlayerReplicationInfo != None)
+    if (Killer == None)
+        Cause = "none";
+    else if (Killer == Victim.Controller)
+        Cause = "self";
+    else if (MonsterController(Killer) == None && Killer.PlayerReplicationInfo != None)
     {
+        Cause = "player";
         KillerID = Killer.PlayerReplicationInfo.PlayerID;
         bPlayerKill = true;
         Credit = string(KillerID);
     }
+    else
+        Cause = "monster";
     TriggerEvent('NPAMonsterKillContext', self, Victim);
     if (class'MutMonsterManager'.default.bDebugLog)
         Log("MMKill|id=" $ KillID $ "|class=" $ MonsterClass $ "|wave=" $ Wave $ "|tier=" $ Tier $ "|modifiers="
-            $ Modifiers $ "|boss=" $ bBoss $ "|killer=" $ KillerID, 'MonsterManager');
+            $ Modifiers $ "|boss=" $ bBoss $ "|killer=" $ KillerID $ "|cause=" $ Cause, 'MonsterManager');
     TriggerEvent('NPAMonsterKilled', self, Victim);
 }
 
