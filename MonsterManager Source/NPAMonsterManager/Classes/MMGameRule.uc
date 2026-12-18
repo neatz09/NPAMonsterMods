@@ -2,6 +2,29 @@ class MMGameRule extends GameRules;
 
 #exec AUDIO IMPORT FILE="Sounds\monsterdown.WAV" NAME="MonsterDown" GROUP="MM"
 
+var MMKillEvent KillEvent;
+var Pawn DeathPawn;                 // the last pawn to reach this rule's PreventDeath
+var class<DamageType> DeathDamage;  // and its damage type, for the kill event's cause under stock Invasion
+
+function PostBeginPlay()
+{
+    Super.PostBeginPlay();
+    foreach DynamicActors(class'MMKillEvent', KillEvent)
+        break;
+    if (KillEvent == None)
+        KillEvent = Spawn(class'MMKillEvent');
+}
+
+// Only remembers the damage type: ScoreKill doesn't get it. Never prevents a death itself.
+function bool PreventDeath(Pawn Killed, Controller Killer, class<DamageType> damageType, vector HitLocation)
+{
+    DeathPawn = Killed;
+    DeathDamage = damageType;
+    if (NextGameRules != None)
+        return NextGameRules.PreventDeath(Killed, Killer, damageType, HitLocation);
+    return false;
+}
+
 function ScoreKill(Controller Killer, Controller Killed)
 {
     local MMInvasion Game;
@@ -12,6 +35,13 @@ function ScoreKill(Controller Killer, Controller Killed)
     Game = MMInvasion(Level.Game);
     if (Killed != None)
         Victim = Monster(Killed.Pawn);
+
+    // The kill event's death source under stock Invasion, which calls the chain for a death with no killer too;
+    // MMInvasion announces from its own ScoreKill.
+    if (Game == None && Victim != None && KillEvent != None && !KillEvent.IsFriendly(Killed, Victim) && DeathPawn == Victim)
+        KillEvent.Announce(Killer, Victim, StockWave(), DeathDamage);
+    else if (Game == None && Victim != None && KillEvent != None && !KillEvent.IsFriendly(Killed, Victim))
+        KillEvent.Announce(Killer, Victim, StockWave());
 
     if (Victim != None && Killer != None && Killer.PlayerReplicationInfo != None
         && (Game == None || !Game.IsFriendlyMonster(Killed, Victim)))
@@ -52,6 +82,14 @@ function ScoreKill(Controller Killer, Controller Killed)
     // This runs after the other rules so they see the original balance.
     if (bCombineAdrenaline && Killer != None && Killer.bAdrenalineEnabled)
         Killer.Adrenaline += KillScore;
+}
+
+// Stock Invasion's zero-based wave; -1 in a game without waves.
+function int StockWave()
+{
+    if (Invasion(Level.Game) != None)
+        return Invasion(Level.Game).WaveNum;
+    return -1;
 }
 
 defaultproperties

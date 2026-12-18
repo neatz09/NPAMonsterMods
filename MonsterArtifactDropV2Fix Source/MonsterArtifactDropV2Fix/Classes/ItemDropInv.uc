@@ -2,6 +2,7 @@ class ItemDropInv extends Powerups;
 
 var() class<Actor> ItemToDrop;
 var() float DropLifeSpan;
+var Actor Dropped;        // what DropFrom spawned; None when the spot left no room (Spawn failed)
 
 function DropFrom(vector StartLocation)
 {
@@ -18,6 +19,7 @@ function DropFrom(vector StartLocation)
 		GetAxes(Pawn(Owner).GetViewRotation(), X, Y, Z);
 		SpawnLoc = StartLocation + 0.8 * Pawn(Owner).CollisionRadius * X - 0.5 * Pawn(Owner).CollisionRadius * Y;
 		A = Spawn(ItemToDrop,Pawn(Owner),,SpawnLoc);
+		Dropped = A;
 		if ( A != None )
 		{
 			A.LifeSpan = DropLifeSpan;
@@ -59,4 +61,6 @@ function DropFrom(vector StartLocation)
 
 defaultproperties
 {
+	// Server only: a monster carries it, no client owns it, and clients never need this package.
+	RemoteRole=ROLE_None
 }

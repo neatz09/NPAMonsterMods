@@ -50,6 +50,10 @@ struct ExtremeWaveInfos
 
 var array<ExtremeWaveInfos> Waves;
 
+var MMKillEvent KillAnnouncer; // the kill event (MMKillEvent), found or made on the first kill
+var Pawn KillPawn;                  // the pawn Killed last saw die
+var class<DamageType> KillDamage;   // and its damage type, for the kill event's cause
+
 function GetServerInfo( out ServerResponseLine ServerState )
 {
     ServerState.ServerName = GameReplicationInfo.ServerName;
@@ -399,6 +403,11 @@ function ScoreKill(Controller Killer, Controller Other)
         CheckScore(None);
     }
 
+	// The kill event's death source under MMInvasion: before the GameRules chain, so every rule order sees the same,
+	// and before the no-killer return, so a fall or lava death is announced too (with no killer).
+	if (Victim != None && !bFriendly)
+		AnnounceKill(Killer, Victim);
+
     if (Killer == None)
       return;
 
@@ -447,6 +456,22 @@ function ScoreKill(Controller Killer, Controller Other)
 	Killer.AwardAdrenaline(KillScore);
 	Killer.PlayerReplicationInfo.NetUpdateTime = Level.TimeSeconds - 1;
 	TeamScoreEvent(Killer.PlayerReplicationInfo.Team.TeamIndex, 1, "tdm_frag");
+}
+
+// MMGameRule usually makes the kill event at startup; MMInvasion alone makes it here on the first kill.
+function AnnounceKill(Controller Killer, Monster Victim)
+{
+    if (KillAnnouncer == None)
+    {
+        foreach DynamicActors(class'MMKillEvent', KillAnnouncer)
+            break;
+        if (KillAnnouncer == None)
+            KillAnnouncer = Spawn(class'MMKillEvent');
+    }
+    if (KillAnnouncer != None && KillPawn == Victim)
+        KillAnnouncer.Announce(Killer, Victim, WaveNum, KillDamage);
+    else if (KillAnnouncer != None)
+        KillAnnouncer.Announce(Killer, Victim, WaveNum);
 }
 
 function NotifyKilled(Controller Killer, Controller Killed, Pawn KilledPawn)
@@ -789,6 +814,8 @@ function Killed( Controller Killer, Controller Killed, Pawn KilledPawn, class<Da
     }
 
 	LastKilledMonsterClass = class<Monster>(KilledPawn.class);
+	KillPawn = KilledPawn;
+	KillDamage = DamageType;
 	Super.Killed(Killer,Killed,KilledPawn,DamageType);
 
 	if( Killed != none && Killed.bIsPlayer )
