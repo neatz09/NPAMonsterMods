@@ -277,22 +277,22 @@ function bool RuleMatches(int i, string Pack, int Wave, int Tier)
 
 function RollForKill(Monster Victim, string Pack, int Wave, int Tier, string Source)
 {
-	local int i, Base;
+	local int i, Replacing;
 
 	if (Victim == None || Victim == LastVictim)
 		return;
 	LastVictim = Victim;
-	Base = -1;
+	Replacing = -1;
 	for (i = 0; i < LootRules.Length; i++)
 		if (!LootRules[i].bBonus && RuleMatches(i, Pack, Wave, Tier))
 		{
-			Base = i;
+			Replacing = i;
 			break;
 		}
-	if (Base < 0)
+	if (Replacing < 0)
 		RollTable(Victim, "", OverallMonsterDropChance, true, Pack, Wave, Tier, Source);
 	else
-		RollTable(Victim, LootRules[Base].Table, LootRules[Base].OverallChance, false, Pack, Wave, Tier, Source);
+		RollTable(Victim, LootRules[Replacing].Table, LootRules[Replacing].OverallChance, false, Pack, Wave, Tier, Source);
 	for (i = 0; i < LootRules.Length; i++)
 		if (LootRules[i].bBonus && RuleMatches(i, Pack, Wave, Tier))
 			RollTable(Victim, LootRules[i].Table, LootRules[i].OverallChance, false, Pack, Wave, Tier, Source);
