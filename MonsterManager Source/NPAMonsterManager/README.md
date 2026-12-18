@@ -4,6 +4,7 @@
 - add the kill event (MMKillEvent): each hostile monster death, with or without a killer, is announced once to other mods by name (stock TriggerEvent, no imports): class, pack, wave, tier and abilities (from NPA Elites), killer, credit, cause and damage type. A stuck monster the game or its AI gives up on is announced with cause cull (owner decision: culls drop no loot). Artifact Drop's context loot listens to it. DevKit docs/loot-kill-context.md
 - add the raid reward hook: NPAEncounterEnd from a raid mod becomes one NPAEncounterReward per encounter ID on a map
 - bDebugLog logs MMKill and MMEncounter lines
+- fix the bots' Accessed None 'Game' spam: MMInvasion's bots are MMInvasionBot, whose SeeMonster reads MMInvasion's wave number (stock InvasionBot casts Level.Game to Invasion)
 
 ## v1.0
 - rename package to NPAMonsterManager (config NPAMonsterManager.ini)
