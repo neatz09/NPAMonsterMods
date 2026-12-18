@@ -50,7 +50,7 @@ struct ExtremeWaveInfos
 
 var array<ExtremeWaveInfos> Waves;
 
-var MMKillEvent KillEvent; // the kill event (MMKillEvent), found or made on the first kill
+var MMKillEvent KillAnnouncer; // the kill event (MMKillEvent), found or made on the first kill
 var Pawn KillPawn;                  // the pawn Killed last saw die
 var class<DamageType> KillDamage;   // and its damage type, for the kill event's cause
 
@@ -461,17 +461,17 @@ function ScoreKill(Controller Killer, Controller Other)
 // MMGameRule usually makes the kill event at startup; MMInvasion alone makes it here on the first kill.
 function AnnounceKill(Controller Killer, Monster Victim)
 {
-    if (KillEvent == None)
+    if (KillAnnouncer == None)
     {
-        foreach DynamicActors(class'MMKillEvent', KillEvent)
+        foreach DynamicActors(class'MMKillEvent', KillAnnouncer)
             break;
-        if (KillEvent == None)
-            KillEvent = Spawn(class'MMKillEvent');
+        if (KillAnnouncer == None)
+            KillAnnouncer = Spawn(class'MMKillEvent');
     }
-    if (KillEvent != None && KillPawn == Victim)
-        KillEvent.Announce(Killer, Victim, WaveNum, KillDamage);
-    else if (KillEvent != None)
-        KillEvent.Announce(Killer, Victim, WaveNum);
+    if (KillAnnouncer != None && KillPawn == Victim)
+        KillAnnouncer.Announce(Killer, Victim, WaveNum, KillDamage);
+    else if (KillAnnouncer != None)
+        KillAnnouncer.Announce(Killer, Victim, WaveNum);
 }
 
 function NotifyKilled(Controller Killer, Controller Killed, Pawn KilledPawn)
