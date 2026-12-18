@@ -24,8 +24,9 @@ function ScoreKill(Controller Killer, Controller Killed)
     if (Killed != None)
         Victim = Monster(Killed.Pawn);
 
-    // The kill event's death source under stock Invasion; MMInvasion announces from its own ScoreKill.
-    if (Game == None && Victim != None && Killer != None && KillEvent != None && !KillEvent.IsFriendly(Killed, Victim))
+    // The kill event's death source under stock Invasion, which calls the chain for a death with no killer too;
+    // MMInvasion announces from its own ScoreKill.
+    if (Game == None && Victim != None && KillEvent != None && !KillEvent.IsFriendly(Killed, Victim))
         KillEvent.Announce(Killer, Victim, StockWave());
 
     if (Victim != None && Killer != None && Killer.PlayerReplicationInfo != None

@@ -401,6 +401,11 @@ function ScoreKill(Controller Killer, Controller Other)
         CheckScore(None);
     }
 
+	// The kill event's death source under MMInvasion: before the GameRules chain, so every rule order sees the same,
+	// and before the no-killer return, so a fall or lava death is announced too (with no killer).
+	if (Victim != None && !bFriendly)
+		AnnounceKill(Killer, Victim);
+
     if (Killer == None)
       return;
 
@@ -411,10 +416,6 @@ function ScoreKill(Controller Killer, Controller Other)
 		KillScore = LastKilledMonsterClass.Default.ScoringValue;
 	else
 		KillScore = 1;
-
-	// The kill event's death source under MMInvasion: before the GameRules chain, so every rule order sees the same.
-	if (Victim != None && !bFriendly)
-		AnnounceKill(Killer, Victim);
 
 	if ( GameRulesModifiers != None )
 		GameRulesModifiers.ScoreKill(Killer, Other);

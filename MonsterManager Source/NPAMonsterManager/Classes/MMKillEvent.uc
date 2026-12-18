@@ -30,12 +30,15 @@ var int Difficulty;
 var string RewardTier;
 var string Eligible;      // PlayerIDs, comma separated
 var array<string> Rewarded;
+var Pawn LastVictim;      // the last death announced
 
-// Called once per hostile monster kill that has a killer, from the mode's one death source.
+// Called once per hostile monster death, with or without a killer, from the mode's one death source.
 function Announce(Controller Killer, Monster Victim, int WaveNum)
 {
-    if (Victim == None)
+    // One announcement per death, whichever source calls.
+    if (Victim == None || Victim == LastVictim)
         return;
+    LastVictim = Victim;
     KillID++;
     MonsterClass = string(Victim.Class);
     Pack = Left(MonsterClass, InStr(MonsterClass, "."));
