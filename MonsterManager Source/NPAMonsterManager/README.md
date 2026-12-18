@@ -1,5 +1,10 @@
 # NPAMonsterManager
 
+## Unreleased (branch loot-context)
+- add the kill event (MMKillEvent): each hostile monster death, with or without a killer, is announced once to other mods by name (stock TriggerEvent, no imports): class, pack, wave, tier and abilities (from NPA Elites), killer, credit and cause. Artifact Drop's context loot listens to it. DevKit docs/loot-kill-context.md
+- add the raid reward hook: NPAEncounterEnd from a raid mod becomes one NPAEncounterReward per encounter ID on a map
+- bDebugLog logs MMKill and MMEncounter lines
+
 ## v1.0
 - rename package to NPAMonsterManager (config NPAMonsterManager.ini)
 - add 3d monster preview to monsters and monster cfg tabs
