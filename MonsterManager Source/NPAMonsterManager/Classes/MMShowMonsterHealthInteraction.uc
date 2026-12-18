@@ -10,6 +10,11 @@ enum ShowHealthTypes
     sht_None,
   };
 
+// The settings file's version (DevKit docs/unrealscript-conventions.md): when it is below CURRENT_CONFIG_VERSION,
+// the whole section is written, so a missing file is created in full and a release's new settings are added.
+var config int ConfigVersion;
+const CURRENT_CONFIG_VERSION = 1;
+
 var MMShowMonsterHealthList MonsterList;
 var Material HealthBarMaterial;
 var float BarUSize, BarVSize, msgtime;
@@ -28,6 +33,12 @@ event Initialized()
   local EInputKey key;
   local string tmp;
 
+  // This player's NPAMonsterManager.ini, in full on the first run (DevKit docs/unrealscript-conventions.md).
+  if (ConfigVersion < CURRENT_CONFIG_VERSION)
+    {
+      ConfigVersion = CURRENT_CONFIG_VERSION;
+      SaveConfig();
+    }
   //detect if user made custom binds for our aliases
   for (key = IK_None; key < IK_OEMClear; key = EInputKey(key + 1))
     {

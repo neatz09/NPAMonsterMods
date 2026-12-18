@@ -1,6 +1,11 @@
 class HUDExtremeInvasion extends HudCTeamDeathMatch
 	config(User);
 
+// The settings file's version (DevKit docs/unrealscript-conventions.md): when it is below CURRENT_CONFIG_VERSION,
+// the whole section is written, so a missing file is created in full and a release's new settings are added.
+var config int ConfigVersion;
+const CURRENT_CONFIG_VERSION = 1;
+
 var GameReplicationInfo GRI;
 var float MinEnemyDist, WaveStartTime, LastDrawRadar, RadarPulse, RadarScale;
 var config float RadarPosX, RadarPosY;
@@ -31,6 +36,7 @@ struct pos
 function PostBeginPlay()
 {
   Super.PostBeginPlay();
+  WriteConfig();  // this player's User.ini (DevKit docs/unrealscript-conventions.md)
 
   GRI = PlayerOwner.GameReplicationInfo;
 
@@ -445,6 +451,16 @@ simulated function Tick(float DeltaTime)
 		RadarPulse = RadarPulse - 1;
 	}
 
+}
+
+// Writes every setting of this class once, and again when a release raises CURRENT_CONFIG_VERSION. It saves the class
+// defaults: the values the file already holds and defaultproperties for the rest, so an admin's values are kept.
+static function WriteConfig()
+{
+    if (default.ConfigVersion >= CURRENT_CONFIG_VERSION)
+        return;
+    default.ConfigVersion = CURRENT_CONFIG_VERSION;
+    StaticSaveConfig();
 }
 
 defaultproperties

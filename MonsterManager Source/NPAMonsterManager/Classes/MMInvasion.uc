@@ -8,6 +8,11 @@ struct NewMonsterClasses
 {
   var class<Monster> MonsterClass;
 };
+// The settings file's version (DevKit docs/unrealscript-conventions.md): when it is below CURRENT_CONFIG_VERSION,
+// the whole section is written, so a missing file is created in full and a release's new settings are added.
+var config int ConfigVersion;
+const CURRENT_CONFIG_VERSION = 1;
+
 var array<NewMonsterClasses> WaveMonsterClass;
 
 var class<Monster> LastKilledMonsterClass;
@@ -110,6 +115,10 @@ simulated function UpdateAnnouncements() {}
 event InitGame( string Options, out string Error )
 {
   local int i,wave;
+
+  // Write NPAMonsterManager.ini before the URL's options change anything (DevKit docs/unrealscript-conventions.md).
+  class'MutMonsterManager'.static.WriteConfigFiles();
+  WriteConfig();
   Super.InitGame(Options, Error);
 
   class'MutMonsterManager'.default.bIsMMInvasion = true;
@@ -1208,6 +1217,16 @@ static event bool AcceptPlayInfoProperty(string PropertyName)
 		return false;
 
 	return Super.AcceptPlayInfoProperty(PropertyName);
+}
+
+// Writes every setting of this class once, and again when a release raises CURRENT_CONFIG_VERSION. It saves the class
+// defaults: the values the file already holds and defaultproperties for the rest, so an admin's values are kept.
+static function WriteConfig()
+{
+    if (default.ConfigVersion >= CURRENT_CONFIG_VERSION)
+        return;
+    default.ConfigVersion = CURRENT_CONFIG_VERSION;
+    StaticSaveConfig();
 }
 
 defaultproperties

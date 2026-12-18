@@ -12,6 +12,11 @@ struct AllowRand
   var bool score;
 };
 
+// The settings file's version (DevKit docs/unrealscript-conventions.md): when it is below CURRENT_CONFIG_VERSION,
+// the whole section is written, so a missing file is created in full and a release's new settings are added.
+var config int ConfigVersion;
+const CURRENT_CONFIG_VERSION = 1;
+
 var AllowRand AllowRandom;
 
 var const string Version;   // release version, shown in menus and the log
@@ -148,6 +153,7 @@ simulated function PostBeginPlay()
   Super.PostBeginPlay();
   if( role == ROLE_Authority )
     {
+      WriteConfigFiles();
       G = spawn(class'MMGameRule');
       if ( Level.Game.GameRulesModifiers == None )
         Level.Game.GameRulesModifiers = G;
@@ -721,6 +727,31 @@ static function FillPlayInfo (PlayInfo PlayInfo)
 
   // The WebAdmin settings pages, with their save and delete handling, are in MMWebAdminSettings.
   class'MMWebAdminSettings'.static.FillPlayInfo(PlayInfo, default.Class);
+}
+
+// Writes every setting of this class once, and again when a release raises CURRENT_CONFIG_VERSION. It saves the class
+// defaults: the values the file already holds and defaultproperties for the rest, so an admin's values are kept.
+static function WriteConfig()
+{
+    if (default.ConfigVersion >= CURRENT_CONFIG_VERSION)
+        return;
+    default.ConfigVersion = CURRENT_CONFIG_VERSION;
+    StaticSaveConfig();
+}
+
+// NPAMonsterManager.ini in full on the first run (DevKit docs/unrealscript-conventions.md): the mutator's settings and
+// those of the config classes the server reads. Called from MMInvasion.InitGame, before the URL's options apply, and
+// from PostBeginPlay for another game type. The web admin's MMWebServer*Temp classes are left out: they are its
+// scratch space, not settings.
+static function WriteConfigFiles()
+{
+    WriteConfig();
+    class'MMMonsters'.static.WriteConfig();
+    class'MMMonsterOverride'.static.WriteConfig();
+    class'MMWaveConfig'.static.WriteConfig();
+    class'MMExtremeWaveConfig'.static.WriteConfig();
+    class'MMClanConfig'.static.WriteConfig();
+    class'MMRandomConfig'.static.WriteConfig();
 }
 
 defaultproperties
