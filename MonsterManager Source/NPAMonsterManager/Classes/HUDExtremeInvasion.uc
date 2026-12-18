@@ -349,6 +349,11 @@ simulated function DrawTimer(Canvas C)
 {
 	local int Minutes, Hours, Seconds;
 
+    // HudCDeathmatch.DrawTimer reads PlayerOwner.GameReplicationInfo unchecked; a player who joins mid-match
+    // draws a few frames before it arrives.
+    if( PlayerOwner == none || PlayerOwner.GameReplicationInfo == none )
+      return;
+
     if( !bShowWaveTimer )
       {
         super.DrawTimer(C);
