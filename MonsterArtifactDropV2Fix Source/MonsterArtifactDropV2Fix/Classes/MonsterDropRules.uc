@@ -33,6 +33,10 @@ function ScoreKill(Controller Killer, Controller Killed)
 	{
 		// nothing to drop for
 	}
+	else if( Mut != None && Mut.NoLoot(Monster(Killed.Pawn)) )
+	{
+		Mut.CullSkipped(Monster(Killed.Pawn), "no-loot");
+	}
 	else if( Monster(Killed.Pawn) != None && IsCull(Killed.Pawn) )
 	{
 		if (Mut != None)

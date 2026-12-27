@@ -58,6 +58,18 @@ var Actor KillEvent;            // MonsterManager's MMKillEvent, once seen
 var Pawn LastVictim;            // one roll per death
 var MonsterDropRules MDR;       // the rule that saw the death, for its cull test
 
+// Raid rewards (Loot 1.3): MonsterManager's NPAEncounterReward pays each eligible player one item, from the LootItems
+// table named by its RewardTier, or from ItemsToDrop when there is no such table. A dead player's waits until they are
+// back in the game; a player who left loses it.
+struct PendingReward
+{
+	var int PlayerID;
+	var string Table;
+	var int Tries;              // spawns that found no room
+};
+
+var array<PendingReward> PendingRewards;
+
 function PostBeginPlay()
 {
 	MDR = Spawn(class'MonsterDropRules');
@@ -159,6 +171,9 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 		}
 	}
 
+	if (NoLoot(Monster(Other)))
+		return true;
+
 	if(OverallMonsterDropChance >= fRand() && Monster(Other)!= None && ItemsToDrop.Length > 0)
 	{
 		i = 0;
@@ -212,12 +227,23 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
     return true;
 }
 
+// A monster can opt out of ordinary loot with a bNPANoLoot variable (NPA Golem Raid's boss, whose raid pays instead).
+function bool NoLoot(Monster M)
+{
+	return M != None && M.GetPropertyText("bNPANoLoot") ~= "True";
+}
+
 // MonsterManager announced a kill (LootListener, event NPAMonsterKilled; Other is its MMKillEvent).
 function KillAnnounced(Actor Event, Pawn Victim)
 {
 	if (LootRules.Length == 0 || Monster(Victim) == None || int(Event.GetPropertyText("Version")) < 1)
 		return;
 	KillEvent = Event;
+	if (NoLoot(Monster(Victim)))
+	{
+		CullSkipped(Monster(Victim), "no-loot");
+		return;
+	}
 	if (MDR != None && MDR.IsCull(Victim))
 	{
 		CullSkipped(Monster(Victim), "event " $ Event.GetPropertyText("KillID"));
@@ -406,11 +432,142 @@ function string DropItem(Monster Victim, string Item, float LifeSpan_, bool bMes
 	return "drop:" $ ItemClass;
 }
 
-// MonsterManager's raid hook (event NPAEncounterReward): logged here; the guaranteed raid reward is raid work.
+// MonsterManager's raid hook (event NPAEncounterReward), once per encounter: one item for every eligible player.
 function RewardAnnounced(Actor Event)
 {
+	local array<string> IDs;
+	local int i, n;
+
 	Log("NPALoot|encounter|id=" $ Event.GetPropertyText("EncounterID") $ "|difficulty=" $ Event.GetPropertyText("Difficulty")
 		$ "|tier=" $ Event.GetPropertyText("RewardTier") $ "|eligible=" $ Event.GetPropertyText("Eligible"), 'MonsterArtifactDrop');
+	Split(Event.GetPropertyText("Eligible"), ",", IDs);
+	for (i = 0; i < IDs.Length; i++)
+	{
+		if (IDs[i] == "")
+			continue;
+		n = PendingRewards.Length;
+		PendingRewards.Length = n + 1;
+		PendingRewards[n].PlayerID = int(IDs[i]);
+		PendingRewards[n].Table = Event.GetPropertyText("RewardTier");
+	}
+	if (PendingRewards.Length > 0)
+		SetTimer(1.0, true);
+}
+
+function Timer()
+{
+	local int i;
+	local Controller C;
+	local string Result;
+
+	for (i = PendingRewards.Length - 1; i >= 0; i--)
+	{
+		C = FindPlayer(PendingRewards[i].PlayerID);
+		if (C == None)
+			Result = "left";
+		else if (C.Pawn == None || C.Pawn.Health <= 0)
+			continue;       // dead: they get it when they are back
+		else
+			Result = GiveReward(C, PendingRewards[i].Table);
+		if (Result == "nospawn" && PendingRewards[i].Tries < 30)
+		{
+			PendingRewards[i].Tries++;
+			continue;
+		}
+		Log("NPALoot|reward|player=" $ PendingRewards[i].PlayerID $ "|table=" $ PendingRewards[i].Table $ "|result=" $ Result,
+			'MonsterArtifactDrop');
+		PendingRewards.Remove(i, 1);
+	}
+	if (PendingRewards.Length == 0)
+		SetTimer(0, false);
+}
+
+function Controller FindPlayer(int PlayerID)
+{
+	local Controller C;
+
+	for (C = Level.ControllerList; C != None; C = C.NextController)
+		if (C.PlayerReplicationInfo != None && C.PlayerReplicationInfo.PlayerID == PlayerID)
+			return C;
+	return None;
+}
+
+function class<Pickup> RewardClass(string Item)
+{
+	local class<Actor> ItemClass;
+
+	ItemClass = class<Actor>(DynamicLoadObject(Item, class'class', true));
+	if (class<Pickup>(ItemClass) != None)
+		return class<Pickup>(ItemClass);
+	if (class<Inventory>(ItemClass) != None)
+		return class<Inventory>(ItemClass).default.PickupClass;
+	return None;
+}
+
+// One item, always: the same luck roll as a drop, but when nothing beats the roll the likeliest item is given.
+function string GiveReward(Controller C, string Table)
+{
+	local array< class<Pickup> > Items;
+	local array<float> Chances;
+	local array<int> Lucky;
+	local class<Pickup> PickupClass;
+	local Pickup P;
+	local float LuckFactor;
+	local int i, Pick;
+	local bool bCouldPickup;
+
+	for (i = 0; i < LootItems.Length; i++)
+		if (LootItems[i].Table ~= Table)
+		{
+			PickupClass = RewardClass(LootItems[i].Item);
+			if (PickupClass != None)
+			{
+				Items[Items.Length] = PickupClass;
+				Chances[Chances.Length] = LootItems[i].DropChance;
+			}
+		}
+	if (Items.Length == 0)
+		for (i = 0; i < ItemsToDrop.Length; i++)
+		{
+			PickupClass = RewardClass(ItemsToDrop[i].Item);
+			if (PickupClass != None)
+			{
+				Items[Items.Length] = PickupClass;
+				Chances[Chances.Length] = ItemsToDrop[i].DropChance;
+			}
+		}
+	if (Items.Length == 0)
+		return "empty";
+	LuckFactor = FRand();
+	for (i = 0; i < Items.Length; i++)
+	{
+		if (Chances[i] >= LuckFactor)
+			Lucky[Lucky.Length] = i;
+		if (Chances[i] > Chances[Pick])
+			Pick = i;
+	}
+	if (Lucky.Length > 0)
+		Pick = Lucky[Rand(Lucky.Length)];
+
+	// Not touchable until it is set up as a dropped item, or it could be picked up twice.
+	bCouldPickup = C.Pawn.bCanPickupInventory;
+	C.Pawn.bCanPickupInventory = false;
+	P = Spawn(Items[Pick],,, C.Pawn.Location);
+	C.Pawn.bCanPickupInventory = bCouldPickup;
+	if (P == None)
+		return "nospawn";
+	// The same dropped state as ItemDropInv.DropFrom, then straight into the player's hands. An item they can't use now
+	// (full health) stays at their feet.
+	P.InitDroppedPickupFor(None);
+	P.GotoState('Pickup');
+	P.SetTimer(0, false);
+	P.LifeSpan = 60;
+	P.Touch(C.Pawn);
+	if (PlayerController(C) != None)
+		PlayerController(C).ClientMessage("Raid reward:" @ Items[Pick].Name);
+	if (P != None && !P.bDeleteMe && P.IsInState('Pickup'))
+		return "at-feet:" $ Items[Pick];
+	return "given:" $ Items[Pick];
 }
 
 defaultproperties
